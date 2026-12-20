@@ -1,0 +1,37 @@
+export type TransactionType = 'income' | 'expense';
+
+export type ExpenseType = 'harian' | 'bulanan';
+
+export type Transaction = {
+    id: string;
+    name: string;
+    amount: number;
+    date: string;
+    type: TransactionType;
+    expense_type: ExpenseType | null;
+    is_routine: boolean;
+    created_at: string;
+};
+
+export type SummaryPeriod = {
+    income: number;
+    expense: number;
+};
+
+export type Summary = {
+    today: SummaryPeriod;
+    month: SummaryPeriod;
+    total: SummaryPeriod;
+};
+
+export type NotificationKind = 'income' | 'expense' | 'calendar';
+
+export type AppNotification = {
+    id: string;
+    kind: NotificationKind;
+    name: string;
+    amount: number | null;
+    date: string;
+    days_left: number | null;
+    created_at: string;
+};

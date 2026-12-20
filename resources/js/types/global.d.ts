@@ -1,4 +1,5 @@
 import type { Auth } from '@/types/auth';
+import type { AppNotification } from '@/types/finance';
 
 declare module 'react' {
     interface InputHTMLAttributes<T> {
@@ -11,7 +12,10 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             auth: Auth;
-            sidebarOpen: boolean;
+            flash: {
+                status: string | null;
+            };
+            notifications: AppNotification[];
             [key: string]: unknown;
         };
     }

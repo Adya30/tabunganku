@@ -1,5 +1,59 @@
 <?php
 
+use App\Http\Controllers\Auth\ForgotPasswordController;
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\LogoutController;
+use App\Http\Controllers\Auth\ResetPasswordController;
+use App\Http\Controllers\Auth\WebAuthnCredentialController;
+use App\Http\Controllers\Auth\WebAuthnLoginController;
+use App\Http\Controllers\CalendarController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\TransactionController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'welcome')->name('home');
+Route::redirect('/', '/login')->name('home');
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [LoginController::class, 'create'])->name('login');
+    Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:login');
+
+    Route::post('/login/fingerprint/options', [WebAuthnLoginController::class, 'options'])
+        ->middleware('throttle:login')
+        ->name('login.fingerprint.options');
+    Route::post('/login/fingerprint', [WebAuthnLoginController::class, 'authenticate'])
+        ->middleware('throttle:login')
+        ->name('login.fingerprint');
+
+    Route::get('/forgot-password', [ForgotPasswordController::class, 'create'])->name('password.request');
+    Route::post('/forgot-password', [ForgotPasswordController::class, 'store'])
+        ->middleware('throttle:forgot-password')
+        ->name('password.email');
+
+    Route::get('/reset-password/{token}', [ResetPasswordController::class, 'create'])->name('password.reset');
+    Route::post('/reset-password', [ResetPasswordController::class, 'store'])->name('password.store');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::post('/logout', [LogoutController::class, 'destroy'])->name('logout');
+
+    Route::get('/profile', [ProfileController::class, 'index'])->name('profile');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+
+    Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar.index');
+    Route::post('/calendar', [CalendarController::class, 'store'])->name('calendar.store');
+    Route::delete('/calendar/{calendarNote}', [CalendarController::class, 'destroy'])->name('calendar.destroy');
+
+    Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
+    Route::get('/transactions/daily', [TransactionController::class, 'daily'])->name('transactions.daily');
+    Route::get('/transactions/monthly', [TransactionController::class, 'monthly'])->name('transactions.monthly');
+    Route::get('/transactions/routine', [TransactionController::class, 'routine'])->name('transactions.routine');
+    Route::post('/transactions', [TransactionController::class, 'store'])->name('transactions.store');
+    Route::put('/transactions/{transaction}', [TransactionController::class, 'update'])->name('transactions.update');
+    Route::delete('/transactions/{transaction}', [TransactionController::class, 'destroy'])->name('transactions.destroy');
+
+    Route::post('/settings/fingerprint/options', [WebAuthnCredentialController::class, 'options'])->name('fingerprint.options');
+    Route::post('/settings/fingerprint', [WebAuthnCredentialController::class, 'store'])->name('fingerprint.store');
+    Route::delete('/settings/fingerprint/{credential}', [WebAuthnCredentialController::class, 'destroy'])->name('fingerprint.destroy');
+});

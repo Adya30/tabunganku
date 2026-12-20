@@ -7,32 +7,13 @@ use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
-    /**
-     * The root template that's loaded on the first page visit.
-     *
-     * @see https://inertiajs.com/server-side-setup#root-template
-     *
-     * @var string
-     */
     protected $rootView = 'app';
 
-    /**
-     * Determines the current asset version.
-     *
-     * @see https://inertiajs.com/asset-versioning
-     */
     public function version(Request $request): ?string
     {
         return parent::version($request);
     }
 
-    /**
-     * Define the props that are shared by default.
-     *
-     * @see https://inertiajs.com/shared-data
-     *
-     * @return array<string, mixed>
-     */
     public function share(Request $request): array
     {
         return [
@@ -41,6 +22,49 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            'flash' => [
+                'status' => fn (): ?string => $request->session()->get('status'),
+            ],
+            'notifications' => function () use ($request) {
+                $user = $request->user();
+
+                if (! $user) {
+                    return [];
+                }
+
+                $calendarNotifications = $user->calendarNotes()
+                    ->whereBetween('date', [now()->toDateString(), now()->addDays(4)->toDateString()])
+                    ->orderBy('date')
+                    ->get(['id', 'title', 'date', 'created_at'])
+                    ->map(fn ($note) => [
+                        'id' => 'calendar-'.$note->id,
+                        'kind' => 'calendar',
+                        'name' => $note->title,
+                        'amount' => null,
+                        'date' => $note->date->toDateString(),
+                        'days_left' => (int) now()->startOfDay()->diffInDays($note->date->copy()->startOfDay()),
+                        'created_at' => $note->created_at,
+                    ]);
+
+                $transactionNotifications = $user->transactions()
+                    ->orderByDesc('created_at')
+                    ->limit(8)
+                    ->get(['id', 'name', 'amount', 'date', 'type', 'created_at'])
+                    ->map(fn ($transaction) => [
+                        'id' => $transaction->id,
+                        'kind' => $transaction->type,
+                        'name' => $transaction->name,
+                        'amount' => $transaction->amount,
+                        'date' => $transaction->date->toDateString(),
+                        'days_left' => null,
+                        'created_at' => $transaction->created_at,
+                    ]);
+
+                return $calendarNotifications
+                    ->concat($transactionNotifications)
+                    ->values()
+                    ->all();
+            },
         ];
     }
 }

@@ -4,9 +4,22 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
-        <link rel="icon" href="/favicon.ico" sizes="any">
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        <link rel="icon" href="/logo.webp" type="image/webp">
+        <link rel="apple-touch-icon" href="/logo.webp">
+        <meta name="theme-color" content="#1d6fe8">
+
+        <script>
+            (function () {
+                try {
+                    var stored = localStorage.getItem('tabunganku:theme');
+                    var dark = stored
+                        ? stored === 'dark'
+                        : window.matchMedia('(prefers-color-scheme: dark)').matches;
+                    document.documentElement.classList.toggle('dark', dark);
+                    document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+                } catch (error) {}
+            })();
+        </script>
 
         @fonts
 
