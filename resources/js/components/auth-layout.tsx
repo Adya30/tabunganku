@@ -52,7 +52,7 @@ export default function AuthLayout({
 
             <main className="relative flex h-full items-center justify-center overflow-hidden bg-[#f7faff] px-4 py-4 sm:px-6 lg:px-10">
                 <div className="absolute top-4 right-4 z-20">
-                    <ThemeToggle className="auth-icon-button" />
+                    <ThemeToggle />
                 </div>
                 <div className="animate-auth-fade-up-delayed w-full max-w-[400px]">
                     <div className="mb-4 flex justify-center lg:hidden">

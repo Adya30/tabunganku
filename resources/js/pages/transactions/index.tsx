@@ -1,15 +1,18 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { motion } from 'framer-motion';
 import { type FormEvent, useRef, useState } from 'react';
 import {
     destroy as destroyTransaction,
     store as storeTransaction,
     update as updateTransaction,
 } from '@/actions/App/Http/Controllers/TransactionController';
+import ConfirmModal from '@/components/confirm-modal';
 import { AlertIcon } from '@/components/icons';
 import FormInput from '@/components/form-input';
 import TransactionList from '@/components/transaction-list';
 import AppLayout from '@/layouts/app-layout';
 import { todayString } from '@/lib/format';
+import { staggerContainer, staggerItem } from '@/lib/motion';
 import type { Transaction } from '@/types/finance';
 
 type TransactionsIndexProps = {
@@ -21,6 +24,7 @@ export default function TransactionsIndex({
 }: TransactionsIndexProps) {
     const { flash } = usePage().props;
     const [editing, setEditing] = useState<Transaction | null>(null);
+    const [deleteTarget, setDeleteTarget] = useState<Transaction | null>(null);
     const formRef = useRef<HTMLFormElement>(null);
     const form = useForm({
         name: '',
@@ -67,15 +71,21 @@ export default function TransactionsIndex({
     }
 
     function remove(transaction: Transaction) {
-        if (!window.confirm(`Hapus catatan "${transaction.name}"?`)) {
+        setDeleteTarget(transaction);
+    }
+
+    function confirmRemove() {
+        if (!deleteTarget) {
             return;
         }
 
-        if (editing?.id === transaction.id) {
+        if (editing?.id === deleteTarget.id) {
             resetForm();
         }
 
-        router.delete(destroyTransaction.url(transaction.id), {
+        const target = deleteTarget;
+        setDeleteTarget(null);
+        router.delete(destroyTransaction.url(target.id), {
             preserveScroll: true,
         });
     }
@@ -94,9 +104,15 @@ export default function TransactionsIndex({
                     </div>
                 ) : null}
 
-                <section className="grid gap-6 lg:grid-cols-[380px_1fr] lg:items-start">
-                    <form
+                <motion.section
+                    variants={staggerContainer}
+                    initial="hidden"
+                    animate="visible"
+                    className="grid gap-6 lg:grid-cols-[380px_1fr] lg:items-start"
+                >
+                    <motion.form
                         ref={formRef}
+                        variants={staggerItem}
                         onSubmit={submit}
                         className="scroll-mt-4 space-y-4 rounded-2xl border border-brand-100 bg-white p-5 shadow-[0_14px_40px_-30px_rgba(21,91,196,0.4)] sm:p-6"
                         noValidate
@@ -309,9 +325,9 @@ export default function TransactionsIndex({
                                 </button>
                             ) : null}
                         </div>
-                    </form>
+                    </motion.form>
 
-                    <div className="rounded-2xl border border-brand-100 bg-white p-5 shadow-[0_14px_40px_-30px_rgba(21,91,196,0.4)] sm:p-6">
+                    <motion.div variants={staggerItem}>
                         <h2 className="text-lg font-semibold text-navy-900">
                             Daftar catatan
                         </h2>
@@ -324,8 +340,26 @@ export default function TransactionsIndex({
                             onEdit={startEdit}
                             onDelete={remove}
                         />
-                    </div>
-                </section>
+                    </motion.div>
+                </motion.section>
+
+                <ConfirmModal
+                    open={deleteTarget !== null}
+                    title="Hapus catatan?"
+                    description={
+                        <>
+                            Catatan{' '}
+                            <strong className="font-semibold text-navy-900">
+                                &ldquo;{deleteTarget?.name}&rdquo;
+                            </strong>{' '}
+                            akan dihapus permanen dan tidak bisa dikembalikan.
+                        </>
+                    }
+                    confirmLabel="Ya, hapus"
+                    cancelLabel="Batal"
+                    onConfirm={confirmRemove}
+                    onCancel={() => setDeleteTarget(null)}
+                />
             </AppLayout>
         </>
     );

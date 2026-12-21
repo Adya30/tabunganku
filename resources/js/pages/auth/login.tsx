@@ -46,6 +46,7 @@ export default function Login() {
         null,
     );
     const cooldown = useCooldown();
+    const isThrottled = errors.email?.toLowerCase().includes('terlalu banyak');
 
     useEffect(() => {
         let active = true;
@@ -74,7 +75,7 @@ export default function Login() {
                 if (
                     formErrors.email?.toLowerCase().includes('terlalu banyak')
                 ) {
-                    cooldown.start(60);
+                    cooldown.start(30);
                 }
             },
             onFinish: () => reset('password'),
@@ -114,8 +115,7 @@ export default function Login() {
             );
 
             if (rawMessage.toLowerCase().includes('terlalu banyak')) {
-                cooldown.start(60);
-                setFingerprintError(rawMessage);
+                cooldown.start(30);
 
                 return;
             }
@@ -159,7 +159,7 @@ export default function Login() {
                         onChange={(event) =>
                             setData('email', event.target.value)
                         }
-                        error={errors.email}
+                        error={isThrottled ? undefined : errors.email}
                         icon={<MailIcon className="h-5 w-5" />}
                     />
 

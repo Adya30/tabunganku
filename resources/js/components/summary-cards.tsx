@@ -1,4 +1,6 @@
+import { motion } from 'framer-motion';
 import { formatRupiah } from '@/lib/format';
+import { staggerContainer, staggerItem } from '@/lib/motion';
 import type { Summary } from '@/types/finance';
 
 type SummaryCardsProps = {
@@ -29,10 +31,16 @@ export default function SummaryCards({ summary }: SummaryCardsProps) {
     ];
 
     return (
-        <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <motion.section
+            variants={staggerContainer}
+            initial="hidden"
+            animate="visible"
+            className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+        >
             {totals.map((card) => (
-                <div
+                <motion.div
                     key={card.label}
+                    variants={staggerItem}
                     className="rounded-2xl border border-brand-100 bg-white p-5 shadow-[0_14px_40px_-30px_rgba(21,91,196,0.4)]"
                 >
                     <div className="flex items-center justify-between gap-3">
@@ -52,15 +60,16 @@ export default function SummaryCards({ summary }: SummaryCardsProps) {
                         {card.value}
                     </p>
                     <p className="mt-1 text-xs text-slate-500">{card.hint}</p>
-                </div>
+                </motion.div>
             ))}
 
             {periods.map((card) => {
                 const balance = card.period.income - card.period.expense;
 
                 return (
-                    <div
+                    <motion.div
                         key={card.label}
+                        variants={staggerItem}
                         className="rounded-2xl border border-brand-100 bg-white p-5 shadow-[0_14px_40px_-30px_rgba(21,91,196,0.4)]"
                     >
                         <p className="text-sm font-medium text-slate-600">
@@ -92,9 +101,9 @@ export default function SummaryCards({ summary }: SummaryCardsProps) {
                                 </dd>
                             </div>
                         </dl>
-                    </div>
+                    </motion.div>
                 );
             })}
-        </section>
+        </motion.section>
     );
 }

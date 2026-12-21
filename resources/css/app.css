@@ -305,14 +305,3 @@ html.dark {
 .dark .keep-white {
     background-color: #ffffff;
 }
-
-.dark .auth-icon-button {
-    border-color: #dbeafe;
-    background-color: #ffffff;
-    color: #334155;
-}
-
-.dark .auth-icon-button:hover {
-    background-color: #eff7ff;
-    color: #0f172a;
-}

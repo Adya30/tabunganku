@@ -60,7 +60,6 @@ export default function ForgotPassword() {
                         }
                         error={errors.email}
                         icon={<MailIcon className="h-5 w-5" />}
-                        hint="Link reset password berlaku selama 60 menit."
                     />
 
                     <button
@@ -84,15 +83,13 @@ export default function ForgotPassword() {
                     </button>
                 </form>
 
-                <div className="mt-5 text-center">
-                    <Link
-                        href={login.url()}
-                        className="inline-flex items-center gap-2 text-sm font-medium text-brand-700 underline-offset-4 transition hover:text-brand-800 hover:underline"
-                    >
-                        <ArrowLeftIcon className="h-4 w-4" />
-                        Kembali ke halaman masuk
-                    </Link>
-                </div>
+                <Link
+                    href={login.url()}
+                    className="mt-4 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-brand-200 bg-white px-4 text-sm font-semibold text-brand-700 transition hover:border-brand-300 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 active:scale-[0.98]"
+                >
+                    <ArrowLeftIcon className="h-4 w-4" />
+                    Kembali ke halaman masuk
+                </Link>
             </AuthLayout>
         </>
     );

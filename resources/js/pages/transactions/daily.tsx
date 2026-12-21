@@ -1,7 +1,9 @@
 import { Head } from '@inertiajs/react';
+import { motion } from 'framer-motion';
 import SummaryCards from '@/components/summary-cards';
 import TransactionList from '@/components/transaction-list';
 import AppLayout from '@/layouts/app-layout';
+import { fadeUp } from '@/lib/motion';
 import type { Summary, Transaction } from '@/types/finance';
 
 type DailyProps = {
@@ -15,7 +17,11 @@ export default function Daily({ transactions, summary }: DailyProps) {
             <Head title="Harian" />
             <AppLayout title="Dashboard harian">
                 <SummaryCards summary={summary} />
-                <section className="rounded-2xl border border-brand-100 bg-white p-5 shadow-[0_14px_40px_-30px_rgba(21,91,196,0.4)] sm:p-6">
+                <motion.section
+                    variants={fadeUp}
+                    initial="hidden"
+                    animate="visible"
+                >
                     <h2 className="text-lg font-semibold text-navy-900">
                         Transaksi hari ini
                     </h2>
@@ -26,7 +32,7 @@ export default function Daily({ transactions, summary }: DailyProps) {
                         transactions={transactions}
                         emptyMessage="Belum ada transaksi hari ini."
                     />
-                </section>
+                </motion.section>
             </AppLayout>
         </>
     );

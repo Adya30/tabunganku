@@ -1,4 +1,5 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
     type FormEvent,
     type PointerEvent as ReactPointerEvent,
@@ -10,10 +11,12 @@ import {
     destroy as destroyCalendarNote,
     store as storeCalendarNote,
 } from '@/actions/App/Http/Controllers/CalendarController';
+import ConfirmModal from '@/components/confirm-modal';
 import FormInput from '@/components/form-input';
 import { AlertIcon, TrashIcon } from '@/components/icons';
 import AppLayout from '@/layouts/app-layout';
 import { formatDate } from '@/lib/format';
+import { staggerContainer, staggerItem } from '@/lib/motion';
 
 type CalendarNote = {
     id: string;
@@ -84,6 +87,7 @@ export default function Calendar({ year, today, notes }: CalendarProps) {
     const [monthIndex, setMonthIndex] = useState(() =>
         initialMonthIndex(year, today),
     );
+    const [deleteTarget, setDeleteTarget] = useState<CalendarNote | null>(null);
     const swipeStart = useRef<{ x: number; y: number } | null>(null);
     const form = useForm({
         title: '',
@@ -150,11 +154,17 @@ export default function Calendar({ year, today, notes }: CalendarProps) {
     }
 
     function removeNote(note: CalendarNote) {
-        if (!window.confirm(`Hapus catatan kalender "${note.title}"?`)) {
+        setDeleteTarget(note);
+    }
+
+    function confirmRemoveNote() {
+        if (!deleteTarget) {
             return;
         }
 
-        router.delete(destroyCalendarNote.url(note.id), {
+        const target = deleteTarget;
+        setDeleteTarget(null);
+        router.delete(destroyCalendarNote.url(target.id), {
             preserveScroll: true,
         });
     }
@@ -173,261 +183,318 @@ export default function Calendar({ year, today, notes }: CalendarProps) {
                     </div>
                 ) : null}
 
-                <form
-                    onSubmit={submit}
-                    className="space-y-4 rounded-2xl border border-brand-100 bg-white p-5 shadow-[0_14px_40px_-30px_rgba(21,91,196,0.4)] sm:p-6"
-                    noValidate
+                <motion.div
+                    variants={staggerContainer}
+                    initial="hidden"
+                    animate="visible"
+                    className="space-y-6"
                 >
-                    <div>
-                        <h2 className="text-lg font-semibold text-navy-900">
-                            Tandai catatan
-                        </h2>
-                        <p className="mt-1 text-sm text-slate-600">
-                            Pilih tanggal di kalender, lalu isi nama catatan.
-                        </p>
-                    </div>
-
-                    <div className="grid gap-4 md:grid-cols-[1fr_220px]">
-                        <FormInput
-                            id="calendar-title"
-                            name="title"
-                            label="Nama catatan"
-                            placeholder="Contoh: Bayar cicilan, ulang tahun"
-                            value={form.data.title}
-                            onChange={(event) =>
-                                form.setData('title', event.target.value)
-                            }
-                            error={form.errors.title}
-                            required
-                            icon={
-                                <i
-                                    className="fa-solid fa-pen-to-square"
-                                    aria-hidden="true"
-                                />
-                            }
-                        />
-
-                        <FormInput
-                            id="calendar-date"
-                            name="date"
-                            type="date"
-                            label="Tanggal"
-                            value={form.data.date}
-                            onChange={(event) => {
-                                setSelectedDate(event.target.value);
-                                form.setData('date', event.target.value);
-
-                                if (event.target.value.startsWith(`${year}-`)) {
-                                    goToMonth(
-                                        Number(event.target.value.slice(5, 7)) -
-                                            1,
-                                    );
-                                }
-                            }}
-                            error={form.errors.date}
-                            required
-                            min={`${year}-01-01`}
-                            max={`${year}-12-31`}
-                            icon={
-                                <i
-                                    className="fa-solid fa-calendar-days"
-                                    aria-hidden="true"
-                                />
-                            }
-                        />
-                    </div>
-
-                    <button
-                        type="submit"
-                        disabled={form.processing}
-                        className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 text-sm font-semibold text-white shadow-sm shadow-brand-600/25 transition hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+                    <motion.form
+                        variants={staggerItem}
+                        onSubmit={submit}
+                        className="space-y-4 rounded-2xl border border-brand-100 bg-white p-5 shadow-[0_14px_40px_-30px_rgba(21,91,196,0.4)] sm:p-6"
+                        noValidate
                     >
-                        {form.processing ? (
-                            <i
-                                className="fa-solid fa-spinner fa-spin"
-                                aria-hidden="true"
-                            />
-                        ) : (
-                            <i
-                                className="fa-solid fa-plus"
-                                aria-hidden="true"
-                            />
-                        )}
-                        Simpan catatan
-                    </button>
-                </form>
-
-                <section className="rounded-2xl border border-brand-100 bg-white p-5 shadow-[0_14px_40px_-30px_rgba(21,91,196,0.4)] sm:p-6">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 className="text-lg font-semibold text-navy-900">
-                                {MONTHS[monthIndex]} {year}
+                                Tandai catatan
                             </h2>
                             <p className="mt-1 text-sm text-slate-600">
-                                Geser kiri atau kanan untuk pindah bulan.
+                                Pilih tanggal di kalender, lalu isi nama
+                                catatan.
                             </p>
                         </div>
-                        <span className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700">
-                            <i
-                                className="fa-solid fa-calendar-day"
-                                aria-hidden="true"
-                            />
-                            Hari ini: {formatDate(today)}
-                        </span>
-                    </div>
 
-                    <div className="mt-5 flex items-center justify-between gap-3">
-                        <button
-                            type="button"
-                            onClick={() => goToMonth(monthIndex - 1)}
-                            disabled={monthIndex === 0}
-                            aria-label="Bulan sebelumnya"
-                            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-navy-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                            <i
-                                className="fa-solid fa-chevron-left"
-                                aria-hidden="true"
-                            />
-                        </button>
-                        <p className="text-sm font-semibold text-navy-900">
-                            {monthIndex + 1} / 12
-                        </p>
-                        <button
-                            type="button"
-                            onClick={() => goToMonth(monthIndex + 1)}
-                            disabled={monthIndex === 11}
-                            aria-label="Bulan berikutnya"
-                            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-navy-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                            <i
-                                className="fa-solid fa-chevron-right"
-                                aria-hidden="true"
-                            />
-                        </button>
-                    </div>
-
-                    <div
-                        className="mt-4 touch-pan-y"
-                        onPointerDown={handlePointerDown}
-                        onPointerUp={handlePointerUp}
-                        onPointerCancel={() => {
-                            swipeStart.current = null;
-                        }}
-                    >
-                        <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium text-slate-400 sm:gap-2">
-                            {WEEKDAYS.map((day) => (
-                                <span key={day}>{day}</span>
-                            ))}
-                        </div>
-                        <div className="mt-2 grid grid-cols-7 gap-1 sm:gap-2">
-                            {monthCells.map((date, cellIndex) => {
-                                if (!date) {
-                                    return (
-                                        <span
-                                            key={`blank-${cellIndex}`}
-                                            className="h-12 sm:h-16"
-                                        />
-                                    );
+                        <div className="grid gap-4 md:grid-cols-[1fr_220px]">
+                            <FormInput
+                                id="calendar-title"
+                                name="title"
+                                label="Nama catatan"
+                                placeholder="Contoh: Bayar cicilan, ulang tahun"
+                                value={form.data.title}
+                                onChange={(event) =>
+                                    form.setData('title', event.target.value)
                                 }
+                                error={form.errors.title}
+                                required
+                                icon={
+                                    <i
+                                        className="fa-solid fa-pen-to-square"
+                                        aria-hidden="true"
+                                    />
+                                }
+                            />
 
-                                const isToday = date === today;
-                                const isSelected = date === selectedDate;
-                                const hasNote = noteDates.has(date);
+                            <FormInput
+                                id="calendar-date"
+                                name="date"
+                                type="date"
+                                label="Tanggal"
+                                value={form.data.date}
+                                onChange={(event) => {
+                                    setSelectedDate(event.target.value);
+                                    form.setData('date', event.target.value);
 
-                                return (
-                                    <button
-                                        key={date}
-                                        type="button"
-                                        onClick={() => selectDate(date)}
-                                        aria-label={`Pilih tanggal ${formatDate(date)}`}
-                                        aria-pressed={isSelected}
-                                        className={`relative flex h-12 w-full cursor-pointer items-center justify-center rounded-xl text-sm font-medium transition sm:h-16 ${
-                                            isSelected
-                                                ? 'bg-brand-600 text-white'
-                                                : isToday
-                                                  ? 'bg-brand-50 text-brand-700 ring-1 ring-brand-300'
-                                                  : 'text-slate-600 hover:bg-slate-50 hover:text-navy-900'
-                                        }`}
-                                    >
-                                        {Number(date.slice(8, 10))}
-                                        {hasNote ? (
-                                            <span
-                                                className={`absolute bottom-1.5 h-1.5 w-1.5 rounded-full ${
-                                                    isSelected
-                                                        ? 'bg-white'
-                                                        : 'bg-brand-600'
-                                                }`}
-                                            />
-                                        ) : null}
-                                    </button>
-                                );
-                            })}
+                                    if (
+                                        event.target.value.startsWith(
+                                            `${year}-`,
+                                        )
+                                    ) {
+                                        goToMonth(
+                                            Number(
+                                                event.target.value.slice(5, 7),
+                                            ) - 1,
+                                        );
+                                    }
+                                }}
+                                error={form.errors.date}
+                                required
+                                min={`${year}-01-01`}
+                                max={`${year}-12-31`}
+                                icon={
+                                    <i
+                                        className="fa-solid fa-calendar-days"
+                                        aria-hidden="true"
+                                    />
+                                }
+                            />
                         </div>
-                    </div>
 
-                    <div className="mt-6 border-t border-slate-100 pt-5">
-                        <h3 className="text-sm font-semibold text-navy-900">
-                            Catatan {MONTHS[monthIndex]} {year}
-                        </h3>
-                        <p className="mt-1 text-xs text-slate-500">
-                            {monthNotes.length} catatan ditandai.
-                        </p>
-
-                        {monthNotes.length === 0 ? (
-                            <div className="mt-3 rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 px-4 py-6 text-center">
+                        <button
+                            type="submit"
+                            disabled={form.processing}
+                            className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 text-sm font-semibold text-white shadow-sm shadow-brand-600/25 transition hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                            {form.processing ? (
                                 <i
-                                    className="fa-solid fa-calendar-plus text-xl text-slate-400"
+                                    className="fa-solid fa-spinner fa-spin"
                                     aria-hidden="true"
                                 />
-                                <p className="mt-2 text-sm text-slate-600">
-                                    Belum ada catatan di bulan ini.
+                            ) : (
+                                <i
+                                    className="fa-solid fa-plus"
+                                    aria-hidden="true"
+                                />
+                            )}
+                            Simpan catatan
+                        </button>
+                    </motion.form>
+
+                    <motion.section
+                        variants={staggerItem}
+                        className="rounded-2xl border border-brand-100 bg-white p-5 shadow-[0_14px_40px_-30px_rgba(21,91,196,0.4)] sm:p-6"
+                    >
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h2 className="text-lg font-semibold text-navy-900">
+                                    {MONTHS[monthIndex]} {year}
+                                </h2>
+                                <p className="mt-1 text-sm text-slate-600">
+                                    Geser kiri atau kanan untuk pindah bulan.
                                 </p>
                             </div>
-                        ) : (
-                            <ul className="mt-3 divide-y divide-slate-100">
-                                {monthNotes.map((note) => (
-                                    <li
-                                        key={note.id}
-                                        className="flex items-center justify-between gap-3 py-3"
-                                    >
-                                        <div className="flex min-w-0 items-center gap-3">
-                                            <span className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-xl bg-brand-50 text-brand-700">
-                                                <span className="text-sm leading-none font-semibold">
-                                                    {Number(
-                                                        note.date.slice(8, 10),
-                                                    )}
-                                                </span>
-                                                <span className="mt-0.5 text-[9px] leading-none uppercase">
-                                                    {MONTHS[monthIndex]?.slice(
-                                                        0,
-                                                        3,
-                                                    )}
-                                                </span>
-                                            </span>
-                                            <div className="min-w-0">
-                                                <p className="truncate text-sm font-medium text-navy-900">
-                                                    {note.title}
-                                                </p>
-                                                <p className="mt-0.5 text-xs text-slate-500">
-                                                    {formatDate(note.date)}
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <button
-                                            type="button"
-                                            onClick={() => removeNote(note)}
-                                            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-500 transition hover:bg-red-50 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
-                                            aria-label={`Hapus ${note.title}`}
-                                            title="Hapus catatan"
-                                        >
-                                            <TrashIcon />
-                                        </button>
-                                    </li>
+                            <span className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700">
+                                <i
+                                    className="fa-solid fa-calendar-day"
+                                    aria-hidden="true"
+                                />
+                                Hari ini: {formatDate(today)}
+                            </span>
+                        </div>
+
+                        <div className="mt-5 flex items-center justify-between gap-3">
+                            <button
+                                type="button"
+                                onClick={() => goToMonth(monthIndex - 1)}
+                                disabled={monthIndex === 0}
+                                aria-label="Bulan sebelumnya"
+                                className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-navy-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                                <i
+                                    className="fa-solid fa-chevron-left"
+                                    aria-hidden="true"
+                                />
+                            </button>
+                            <p className="text-sm font-semibold text-navy-900">
+                                {monthIndex + 1} / 12
+                            </p>
+                            <button
+                                type="button"
+                                onClick={() => goToMonth(monthIndex + 1)}
+                                disabled={monthIndex === 11}
+                                aria-label="Bulan berikutnya"
+                                className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-navy-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                                <i
+                                    className="fa-solid fa-chevron-right"
+                                    aria-hidden="true"
+                                />
+                            </button>
+                        </div>
+
+                        <div
+                            className="mt-4 touch-pan-y"
+                            onPointerDown={handlePointerDown}
+                            onPointerUp={handlePointerUp}
+                            onPointerCancel={() => {
+                                swipeStart.current = null;
+                            }}
+                        >
+                            <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium text-slate-400 sm:gap-2">
+                                {WEEKDAYS.map((day) => (
+                                    <span key={day}>{day}</span>
                                 ))}
-                            </ul>
-                        )}
-                    </div>
-                </section>
+                            </div>
+                            <motion.div
+                                key={monthPrefix}
+                                initial={{ opacity: 0, y: 6 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.22, ease: 'easeOut' }}
+                                className="mt-2 grid grid-cols-7 gap-1 sm:gap-2"
+                            >
+                                {monthCells.map((date, cellIndex) => {
+                                    if (!date) {
+                                        return (
+                                            <span
+                                                key={`blank-${cellIndex}`}
+                                                className="h-12 sm:h-16"
+                                            />
+                                        );
+                                    }
+
+                                    const isToday = date === today;
+                                    const isSelected = date === selectedDate;
+                                    const hasNote = noteDates.has(date);
+
+                                    return (
+                                        <button
+                                            key={date}
+                                            type="button"
+                                            onClick={() => selectDate(date)}
+                                            aria-label={`Pilih tanggal ${formatDate(date)}`}
+                                            aria-pressed={isSelected}
+                                            className={`relative flex h-12 w-full cursor-pointer items-center justify-center rounded-xl text-sm font-medium transition sm:h-16 ${
+                                                isSelected
+                                                    ? 'bg-brand-600 text-white'
+                                                    : isToday
+                                                      ? 'bg-brand-50 text-brand-700 ring-1 ring-brand-300'
+                                                      : 'text-slate-600 hover:bg-slate-50 hover:text-navy-900'
+                                            }`}
+                                        >
+                                            {Number(date.slice(8, 10))}
+                                            {hasNote ? (
+                                                <span
+                                                    className={`absolute bottom-1.5 h-1.5 w-1.5 rounded-full ${
+                                                        isSelected
+                                                            ? 'bg-white'
+                                                            : 'bg-brand-600'
+                                                    }`}
+                                                />
+                                            ) : null}
+                                        </button>
+                                    );
+                                })}
+                            </motion.div>
+                        </div>
+
+                        <div className="mt-6 border-t border-slate-100 pt-5">
+                            <h3 className="text-sm font-semibold text-navy-900">
+                                Catatan {MONTHS[monthIndex]} {year}
+                            </h3>
+                            <p className="mt-1 text-xs text-slate-500">
+                                {monthNotes.length} catatan ditandai.
+                            </p>
+
+                            {monthNotes.length === 0 ? (
+                                <div className="mt-3 rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 px-4 py-6 text-center">
+                                    <i
+                                        className="fa-solid fa-calendar-plus text-xl text-slate-400"
+                                        aria-hidden="true"
+                                    />
+                                    <p className="mt-2 text-sm text-slate-600">
+                                        Belum ada catatan di bulan ini.
+                                    </p>
+                                </div>
+                            ) : (
+                                <ul className="mt-3 divide-y divide-slate-100">
+                                    <AnimatePresence initial={false}>
+                                        {monthNotes.map((note) => (
+                                            <motion.li
+                                                key={note.id}
+                                                layout
+                                                initial={{ opacity: 0, y: 8 }}
+                                                animate={{ opacity: 1, y: 0 }}
+                                                exit={{ opacity: 0, x: -12 }}
+                                                transition={{
+                                                    duration: 0.2,
+                                                    ease: 'easeOut',
+                                                }}
+                                                className="flex items-center justify-between gap-3 py-3"
+                                            >
+                                                <div className="flex min-w-0 items-center gap-3">
+                                                    <span className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+                                                        <span className="text-sm leading-none font-semibold">
+                                                            {Number(
+                                                                note.date.slice(
+                                                                    8,
+                                                                    10,
+                                                                ),
+                                                            )}
+                                                        </span>
+                                                        <span className="mt-0.5 text-[9px] leading-none uppercase">
+                                                            {MONTHS[
+                                                                monthIndex
+                                                            ]?.slice(0, 3)}
+                                                        </span>
+                                                    </span>
+                                                    <div className="min-w-0">
+                                                        <p className="truncate text-sm font-medium text-navy-900">
+                                                            {note.title}
+                                                        </p>
+                                                        <p className="mt-0.5 text-xs text-slate-500">
+                                                            {formatDate(
+                                                                note.date,
+                                                            )}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        removeNote(note)
+                                                    }
+                                                    className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-500 transition hover:bg-red-50 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+                                                    aria-label={`Hapus ${note.title}`}
+                                                    title="Hapus catatan"
+                                                >
+                                                    <TrashIcon />
+                                                </button>
+                                            </motion.li>
+                                        ))}
+                                    </AnimatePresence>
+                                </ul>
+                            )}
+                        </div>
+                    </motion.section>
+                </motion.div>
+
+                <ConfirmModal
+                    open={deleteTarget !== null}
+                    title="Hapus catatan kalender?"
+                    description={
+                        <>
+                            Catatan{' '}
+                            <strong className="font-semibold text-navy-900">
+                                &ldquo;{deleteTarget?.title}&rdquo;
+                            </strong>{' '}
+                            akan dihapus dari kalender.
+                        </>
+                    }
+                    confirmLabel="Ya, hapus"
+                    cancelLabel="Batal"
+                    onConfirm={confirmRemoveNote}
+                    onCancel={() => setDeleteTarget(null)}
+                />
             </AppLayout>
         </>
     );
