@@ -172,3 +172,25 @@ test('fingerprint login rejects an unknown credential', function () {
 
     $this->assertGuest();
 });
+
+test('the reset password form is rate limited', function () {
+    User::factory()->create(['email' => 'batas@example.com']);
+
+    foreach (range(1, 6) as $attempt) {
+        $this->post(route('password.store'), [
+            'token' => 'token-palsu-'.$attempt,
+            'email' => 'batas@example.com',
+            'password' => 'new-password-123',
+            'password_confirmation' => 'new-password-123',
+        ])->assertRedirect();
+    }
+
+    $this->post(route('password.store'), [
+        'token' => 'token-palsu-7',
+        'email' => 'batas@example.com',
+        'password' => 'new-password-123',
+        'password_confirmation' => 'new-password-123',
+    ])->assertSessionHasErrors('email');
+
+    expect(session('errors')->first('email'))->toContain('Terlalu banyak');
+});

@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\AiActionController;
+use App\Http\Controllers\AiChatController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
@@ -31,7 +33,9 @@ Route::middleware('guest')->group(function () {
         ->name('password.email');
 
     Route::get('/reset-password/{token}', [ResetPasswordController::class, 'create'])->name('password.reset');
-    Route::post('/reset-password', [ResetPasswordController::class, 'store'])->name('password.store');
+    Route::post('/reset-password', [ResetPasswordController::class, 'store'])
+        ->middleware('throttle:reset-password')
+        ->name('password.store');
 });
 
 Route::middleware('auth')->group(function () {
@@ -52,6 +56,14 @@ Route::middleware('auth')->group(function () {
     Route::post('/transactions', [TransactionController::class, 'store'])->name('transactions.store');
     Route::put('/transactions/{transaction}', [TransactionController::class, 'update'])->name('transactions.update');
     Route::delete('/transactions/{transaction}', [TransactionController::class, 'destroy'])->name('transactions.destroy');
+
+    Route::post('/ai-chat', AiChatController::class)
+        ->middleware('throttle:ai-chat')
+        ->name('ai-chat');
+
+    Route::post('/ai-chat/actions', AiActionController::class)
+        ->middleware('throttle:ai-chat')
+        ->name('ai-chat.actions');
 
     Route::post('/settings/fingerprint/options', [WebAuthnCredentialController::class, 'options'])->name('fingerprint.options');
     Route::post('/settings/fingerprint', [WebAuthnCredentialController::class, 'store'])->name('fingerprint.store');

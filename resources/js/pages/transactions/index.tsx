@@ -9,18 +9,24 @@ import {
 import ConfirmModal from '@/components/confirm-modal';
 import { AlertIcon } from '@/components/icons';
 import FormInput from '@/components/form-input';
+import TransactionFilters from '@/components/transaction-filters';
 import TransactionList from '@/components/transaction-list';
 import AppLayout from '@/layouts/app-layout';
 import { todayString } from '@/lib/format';
 import { staggerContainer, staggerItem } from '@/lib/motion';
-import type { Transaction } from '@/types/finance';
+import type {
+    Transaction,
+    TransactionFilters as Filters,
+} from '@/types/finance';
 
 type TransactionsIndexProps = {
     transactions: Transaction[];
+    filters: Filters;
 };
 
 export default function TransactionsIndex({
     transactions,
+    filters,
 }: TransactionsIndexProps) {
     const { flash } = usePage().props;
     const [editing, setEditing] = useState<Transaction | null>(null);
@@ -331,12 +337,13 @@ export default function TransactionsIndex({
                         <h2 className="text-lg font-semibold text-navy-900">
                             Daftar catatan
                         </h2>
-                        <p className="mt-1 text-sm text-slate-600">
-                            {transactions.length} catatan tersimpan.
-                        </p>
+                        <TransactionFilters
+                            filters={filters}
+                            resultCount={transactions.length}
+                        />
                         <TransactionList
                             transactions={transactions}
-                            emptyMessage="Belum ada catatan. Tambahkan pemasukan atau pengeluaran pertama Anda."
+                            emptyMessage="Tidak ada catatan yang cocok. Coba ubah kata kunci atau filter."
                             onEdit={startEdit}
                             onDelete={remove}
                         />

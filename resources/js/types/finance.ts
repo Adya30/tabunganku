@@ -13,6 +13,20 @@ export type Transaction = {
     created_at: string;
 };
 
+export type TransactionSort =
+    | 'terbaru'
+    | 'terlama'
+    | 'nominal_terbesar'
+    | 'nominal_terkecil';
+
+export type TransactionFilters = {
+    q: string;
+    type: TransactionType | null;
+    from: string | null;
+    to: string | null;
+    sort: TransactionSort;
+};
+
 export type SummaryPeriod = {
     income: number;
     expense: number;

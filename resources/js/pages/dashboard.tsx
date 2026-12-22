@@ -97,9 +97,6 @@ export default function Dashboard({
                             <h2 className="text-lg font-semibold text-navy-900">
                                 Catatan terbaru
                             </h2>
-                            <p className="mt-1 text-sm text-slate-600">
-                                5 catatan terakhir yang Anda simpan.
-                            </p>
                         </div>
                         <Link
                             href={transactionsIndex.url()}

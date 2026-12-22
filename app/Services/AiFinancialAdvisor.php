@@ -1,0 +1,322 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Transaction;
+use App\Models\User;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Http;
+use RuntimeException;
+
+class AiFinancialAdvisor
+{
+    /**
+     * @param  array<int, array{role: string, content: string}>  $messages
+     * @return array{reply: string, actions: array<int, array<string, mixed>>}
+     */
+    public function reply(User $user, array $messages): array
+    {
+        $key = (string) config('services.ai.key');
+
+        if ($key === '') {
+            throw new RuntimeException(
+                'Fitur AI belum aktif. Isi AI_API_KEY di file .env lalu coba lagi.',
+            );
+        }
+
+        $response = Http::withToken($key)
+            ->acceptJson()
+            ->timeout((int) config('services.ai.timeout', 45))
+            ->post(rtrim((string) config('services.ai.base_url'), '/').'/chat/completions', [
+                'model' => (string) config('services.ai.model'),
+                'temperature' => 0.4,
+                'max_tokens' => 800,
+                'tools' => $this->tools(),
+                'tool_choice' => 'auto',
+                'messages' => [
+                    ['role' => 'system', 'content' => $this->systemPrompt($user)],
+                    ...array_slice($messages, -12),
+                ],
+            ]);
+
+        if ($response->failed()) {
+            throw new RuntimeException($this->errorMessage($response));
+        }
+
+        $content = trim((string) $response->json('choices.0.message.content'));
+        $actions = $this->actions($response, $user);
+
+        if ($content === '' && $actions === []) {
+            throw new RuntimeException('Asisten AI tidak mengirim jawaban. Coba lagi.');
+        }
+
+        return [
+            'reply' => $content !== '' ? $content : $this->actionsIntro($actions),
+            'actions' => $actions,
+        ];
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function tools(): array
+    {
+        return [
+            [
+                'type' => 'function',
+                'function' => [
+                    'name' => 'catat_transaksi',
+                    'description' => 'Usulkan pencatatan satu pemasukan atau pengeluaran. Data belum disimpan sampai pengguna menekan tombol simpan.',
+                    'parameters' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'name' => ['type' => 'string', 'description' => 'Nama singkat transaksi, misal "Makan siang".'],
+                            'amount' => ['type' => 'integer', 'description' => 'Nominal rupiah tanpa titik, misal 25000.'],
+                            'date' => ['type' => 'string', 'description' => 'Tanggal format YYYY-MM-DD.'],
+                            'type' => ['type' => 'string', 'enum' => ['income', 'expense']],
+                            'expense_type' => ['type' => 'string', 'enum' => ['harian', 'bulanan'], 'description' => 'Wajib untuk pengeluaran.'],
+                            'is_routine' => ['type' => 'boolean', 'description' => 'True jika pengeluaran berulang tiap bulan.'],
+                        ],
+                        'required' => ['name', 'amount', 'date', 'type'],
+                    ],
+                ],
+            ],
+            [
+                'type' => 'function',
+                'function' => [
+                    'name' => 'hapus_transaksi',
+                    'description' => 'Usulkan penghapusan satu pemasukan atau pengeluaran milik pengguna. Data baru terhapus setelah pengguna menekan tombol hapus.',
+                    'parameters' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'id' => ['type' => 'string', 'description' => 'ID transaksi dari daftar "Transaksi terakhir". Jangan mengarang ID.'],
+                        ],
+                        'required' => ['id'],
+                    ],
+                ],
+            ],
+            [
+                'type' => 'function',
+                'function' => [
+                    'name' => 'kembalikan_transaksi',
+                    'description' => 'Usulkan pengembalian data pemasukan atau pengeluaran yang terakhir dihapus.',
+                    'parameters' => [
+                        'type' => 'object',
+                        'properties' => (object) [],
+                    ],
+                ],
+            ],
+            [
+                'type' => 'function',
+                'function' => [
+                    'name' => 'catat_catatan',
+                    'description' => 'Usulkan penambahan catatan pada kalender tanggal tertentu. Data belum disimpan sampai pengguna menekan tombol simpan.',
+                    'parameters' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'title' => ['type' => 'string', 'description' => 'Isi catatan, maksimal 120 karakter.'],
+                            'date' => ['type' => 'string', 'description' => 'Tanggal format YYYY-MM-DD. Harus di tahun '.now()->year.' karena kalender hanya menampilkan tahun ini.'],
+                        ],
+                        'required' => ['title', 'date'],
+                    ],
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function actions(Response $response, User $user): array
+    {
+        $calls = $response->json('choices.0.message.tool_calls');
+
+        if (! is_array($calls)) {
+            return [];
+        }
+
+        $actions = [];
+
+        foreach ($calls as $call) {
+            $name = (string) ($call['function']['name'] ?? '');
+            $arguments = $call['function']['arguments'] ?? [];
+
+            if (is_string($arguments)) {
+                $arguments = json_decode($arguments, true);
+            }
+
+            if (! is_array($arguments)) {
+                continue;
+            }
+
+            $action = $this->action($name, $arguments, $user);
+
+            if ($action !== null) {
+                $actions[] = $action;
+            }
+        }
+
+        return array_slice($actions, 0, 5);
+    }
+
+    /**
+     * @param  array<string, mixed>  $arguments
+     * @return array<string, mixed>|null
+     */
+    private function action(string $name, array $arguments, User $user): ?array
+    {
+        if ($name === 'hapus_transaksi') {
+            $id = trim((string) ($arguments['id'] ?? ''));
+            $transaction = $id === '' ? null : $user->transactions()->whereKey($id)->first();
+
+            return [
+                'kind' => 'delete_transaction',
+                'id' => $id,
+                'name' => $transaction->name ?? '',
+                'amount' => (int) ($transaction->amount ?? 0),
+                'date' => $transaction ? $transaction->date->toDateString() : '',
+                'type' => ($transaction->type ?? 'expense') === 'income' ? 'income' : 'expense',
+            ];
+        }
+
+        if ($name === 'kembalikan_transaksi') {
+            return ['kind' => 'restore_transaction'];
+        }
+
+        if ($name === 'catat_transaksi') {
+            $type = ($arguments['type'] ?? 'expense') === 'income' ? 'income' : 'expense';
+
+            return [
+                'kind' => 'transaction',
+                'name' => trim((string) ($arguments['name'] ?? '')),
+                'amount' => (int) ($arguments['amount'] ?? 0),
+                'date' => (string) ($arguments['date'] ?? ''),
+                'type' => $type,
+                'expense_type' => $type === 'expense' ? ((($arguments['expense_type'] ?? 'harian') === 'bulanan') ? 'bulanan' : 'harian') : null,
+                'is_routine' => $type === 'expense' && (bool) ($arguments['is_routine'] ?? false),
+            ];
+        }
+
+        if ($name === 'catat_catatan') {
+            return [
+                'kind' => 'note',
+                'title' => trim((string) ($arguments['title'] ?? '')),
+                'date' => (string) ($arguments['date'] ?? ''),
+            ];
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $actions
+     */
+    private function actionsIntro(array $actions): string
+    {
+        $kinds = array_map(fn (array $action): string => (string) ($action['kind'] ?? ''), $actions);
+
+        if ($kinds === ['restore_transaction']) {
+            return 'Saya siap mengembalikan data yang terakhir dihapus. Periksa dulu, lalu tekan Kembalikan.';
+        }
+
+        if (array_diff($kinds, ['delete_transaction']) === []) {
+            return 'Saya siap menghapus '.count($actions).' data. Periksa dulu, lalu tekan Hapus.';
+        }
+
+        return 'Saya siap menjalankan '.count($actions).' aksi. Periksa dulu, lalu tekan tombol konfirmasi.';
+    }
+
+    private function systemPrompt(User $user): string
+    {
+        return implode("\n", [
+            'Kamu adalah asisten keuangan pribadi di aplikasi Tabunganku Invest.',
+            'Jawab dalam bahasa Indonesia yang sederhana dan ramah.',
+            'Beri saran keuangan yang praktis, singkat, dan bisa langsung dilakukan.',
+            'Gunakan data keuangan pengguna di bawah. Jangan mengarang angka di luar data ini.',
+            'Jika data kurang, minta info tambahan. Jangan beri janji keuntungan investasi.',
+            '',
+            'ATURAN MENCATAT DATA',
+            'Pakai fungsi catat_transaksi untuk pemasukan atau pengeluaran, dan catat_catatan untuk catatan kalender.',
+            'Panggil fungsi hanya jika pengguna jelas meminta pencatatan dan nama serta nominal sudah pasti.',
+            'Jika nominal atau tanggal tidak jelas, tanya dulu. Jangan menebak angka.',
+            'Ubah tanggal relatif (hari ini, kemarin, besok) ke format YYYY-MM-DD.',
+            'Catatan kalender hanya boleh di tahun '.now()->year.'. Untuk catatan di luar tahun ini, beri tahu pengguna bahwa kalender hanya menampilkan tahun '.now()->year.'.',
+            'Setelah memanggil fungsi, jelaskan singkat apa yang akan dicatat.',
+            '',
+            'ATURAN MENGHAPUS DAN MENGEMBALIKAN DATA',
+            'Pakai hapus_transaksi untuk menghapus satu pemasukan atau pengeluaran. Ambil id dari daftar Transaksi terakhir, jangan mengarang id.',
+            'Jika transaksi yang mau dihapus belum jelas, sebut beberapa kandidat dengan tanggal dan nominal, lalu tanya mana yang dihapus.',
+            'Pakai kembalikan_transaksi jika pengguna minta membatalkan atau mengembalikan data yang baru saja dihapus.',
+            '',
+            'Tanggal hari ini: '.now()->locale('id')->translatedFormat('d F Y'),
+            '',
+            $this->financialContext($user),
+        ]);
+    }
+
+    private function financialContext(User $user): string
+    {
+        $summary = app(TransactionSummaryService::class)->forUser($user);
+
+        $today = $this->formatPeriod($summary['today']);
+        $month = $this->formatPeriod($summary['month']);
+        $total = $this->formatPeriod($summary['total']);
+
+        $routine = (int) $user->transactions()
+            ->where('type', 'expense')
+            ->where('is_routine', true)
+            ->sum('amount');
+
+        $recent = $user->transactions()
+            ->orderByDesc('date')
+            ->orderByDesc('created_at')
+            ->limit(15)
+            ->get(['id', 'name', 'amount', 'date', 'type', 'expense_type', 'is_routine'])
+            ->map(fn (Transaction $transaction): string => sprintf(
+                '- id %s | %s: %s Rp %s (%s)%s',
+                $transaction->id,
+                $transaction->date->toDateString(),
+                $transaction->type === 'income' ? 'Pemasukan' : 'Pengeluaran',
+                number_format($transaction->amount, 0, ',', '.'),
+                $transaction->name,
+                $transaction->is_routine ? ', rutin' : '',
+            ));
+
+        return implode("\n", [
+            'DATA KEUANGAN PENGGUNA',
+            'Ringkasan hari ini: '.$today,
+            'Ringkasan bulan ini: '.$month,
+            'Ringkasan semua waktu: '.$total,
+            'Total pengeluaran rutin tercatat: Rp '.number_format($routine, 0, ',', '.'),
+            '',
+            'Transaksi terakhir:',
+            ...($recent->isEmpty() ? ['- Belum ada transaksi.'] : $recent->all()),
+        ]);
+    }
+
+    /**
+     * @param  array{income: int, expense: int}  $period
+     */
+    private function formatPeriod(array $period): string
+    {
+        return sprintf(
+            'pemasukan Rp %s, pengeluaran Rp %s, selisih Rp %s',
+            number_format($period['income'], 0, ',', '.'),
+            number_format($period['expense'], 0, ',', '.'),
+            number_format($period['income'] - $period['expense'], 0, ',', '.'),
+        );
+    }
+
+    private function errorMessage(Response $response): string
+    {
+        if ($response->status() === 429) {
+            return 'Kuota AI gratis sedang penuh. Tunggu sebentar lalu coba lagi.';
+        }
+
+        if ($response->status() === 404) {
+            return 'Model AI "'.config('services.ai.model').'" tidak tersedia. Ganti AI_MODEL di file .env, lalu jalankan php artisan config:clear.';
+        }
+
+        return 'Asisten AI sedang tidak bisa dihubungi (kode '.$response->status().'). Coba lagi.';
+    }
+}

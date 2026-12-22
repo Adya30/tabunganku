@@ -16,10 +16,12 @@ import {
     monthly,
     routine,
 } from '@/actions/App/Http/Controllers/TransactionController';
+import AiChatWidget from '@/components/ai-chat-widget';
 import ConfirmModal from '@/components/confirm-modal';
 import { LogOutIcon } from '@/components/icons';
 import NotificationBell from '@/components/notification-bell';
 import ThemeToggle from '@/components/theme-toggle';
+import { useRealtimeFinance } from '@/hooks/use-realtime-finance';
 import { fadeUp, staggerContainer, staggerItem } from '@/lib/motion';
 import { dashboard } from '@/routes';
 
@@ -73,6 +75,8 @@ export default function AppLayout({ title, children }: AppLayoutProps) {
     const [logoutOpen, setLogoutOpen] = useState(false);
     const [loggingOut, setLoggingOut] = useState(false);
     const pathname = url.split('?')[0];
+
+    useRealtimeFinance(auth.user?.id);
 
     useEffect(() => {
         writeStorage(COLLAPSED_KEY, collapsed ? '1' : '0');
@@ -443,6 +447,8 @@ export default function AppLayout({ title, children }: AppLayoutProps) {
                         </motion.div>
                     </main>
                 </div>
+
+                <AiChatWidget />
 
                 <ConfirmModal
                     open={logoutOpen}

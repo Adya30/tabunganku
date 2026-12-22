@@ -7,12 +7,13 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Table('transactions')]
 #[Fillable(['name', 'amount', 'date', 'type', 'expense_type', 'is_routine'])]
 class Transaction extends Model
 {
-    use HasUuids;
+    use HasUuids, SoftDeletes;
 
     protected function casts(): array
     {

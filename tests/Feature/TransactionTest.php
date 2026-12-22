@@ -114,3 +114,52 @@ test('users cannot change another user transaction', function () {
         ->delete(route('transactions.destroy', $transaction))
         ->assertForbidden();
 });
+
+test('transactions can be searched, filtered and sorted', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user);
+
+    $rows = [
+        ['name' => 'Makan siang', 'amount' => 50000, 'date' => '2026-01-05', 'type' => 'expense', 'expense_type' => 'harian', 'is_routine' => false],
+        ['name' => 'Makan malam', 'amount' => 90000, 'date' => '2026-02-10', 'type' => 'expense', 'expense_type' => 'harian', 'is_routine' => false],
+        ['name' => 'Gaji', 'amount' => 5000000, 'date' => '2026-02-01', 'type' => 'income', 'expense_type' => null, 'is_routine' => false],
+    ];
+
+    foreach ($rows as $row) {
+        $user->transactions()->create($row);
+    }
+
+    $this->get(route('transactions.index', ['q' => 'makan']))
+        ->assertInertia(fn ($page) => $page
+            ->has('transactions', 2)
+            ->where('filters.q', 'makan'));
+
+    $this->get(route('transactions.index', ['type' => 'income']))
+        ->assertInertia(fn ($page) => $page
+            ->has('transactions', 1)
+            ->where('transactions.0.name', 'Gaji'));
+
+    $this->get(route('transactions.index', ['from' => '2026-02-01', 'to' => '2026-02-28']))
+        ->assertInertia(fn ($page) => $page
+            ->has('transactions', 2)
+            ->where('transactions.0.name', 'Makan malam'));
+
+    $this->get(route('transactions.index', ['sort' => 'nominal_terbesar']))
+        ->assertInertia(fn ($page) => $page
+            ->where('transactions.0.name', 'Gaji')
+            ->where('transactions.2.name', 'Makan siang'));
+
+    $this->get(route('transactions.index', ['sort' => 'nominal_terkecil']))
+        ->assertInertia(fn ($page) => $page
+            ->where('transactions.0.name', 'Makan siang'));
+
+    $this->get(route('transactions.index', ['type' => 'aneh', 'sort' => 'acak']))
+        ->assertInertia(fn ($page) => $page
+            ->has('transactions', 3)
+            ->where('filters.type', null)
+            ->where('filters.sort', 'terbaru'));
+
+    $this->get(route('transactions.index', ['q' => '%']))
+        ->assertInertia(fn ($page) => $page->has('transactions', 0));
+});

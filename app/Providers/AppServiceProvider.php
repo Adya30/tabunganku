@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\CalendarNote;
+use App\Models\Transaction;
+use App\Observers\FinanceBroadcastObserver;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -19,7 +22,39 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureSessionSecurity();
         $this->configureRateLimiting();
+        $this->configureBroadcasting();
+    }
+
+    /**
+     * Pakai cookie sesi khusus HTTPS saat aplikasi berjalan di produksi.
+     */
+    protected function configureSessionSecurity(): void
+    {
+        if (config('session.secure') !== null) {
+            return;
+        }
+
+        $https = str_starts_with((string) config('app.url'), 'https://');
+
+        if (app()->isProduction() || $https) {
+            config(['session.secure' => true]);
+        }
+    }
+
+    protected function configureBroadcasting(): void
+    {
+        // Tanpa kredensial Pusher, siaran realtime dimatikan agar data tetap tersimpan.
+        if (
+            config('broadcasting.default') === 'pusher'
+            && blank(config('broadcasting.connections.pusher.key'))
+        ) {
+            config(['broadcasting.default' => 'log']);
+        }
+
+        Transaction::observe(FinanceBroadcastObserver::class);
+        CalendarNote::observe(FinanceBroadcastObserver::class);
     }
 
     protected function configureDefaults(): void
@@ -53,6 +88,21 @@ class AppServiceProvider extends ServiceProvider
             $email = Str::lower((string) $request->input('email'));
 
             return Limit::perMinute(3)->by(Str::transliterate($email.'|'.$request->ip()));
+        });
+
+        RateLimiter::for('reset-password', function (Request $request): Limit {
+            $email = Str::lower((string) $request->input('email'));
+
+            return Limit::perMinute(6)->by(Str::transliterate($email.'|'.$request->ip()));
+        });
+
+        RateLimiter::for('ai-chat', function (Request $request): array {
+            $key = (string) ($request->user()?->getAuthIdentifier() ?? $request->ip());
+
+            return [
+                Limit::perMinute(60)->by($key),
+                Limit::perDay(1000)->by($key),
+            ];
         });
     }
 }

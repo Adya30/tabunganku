@@ -79,11 +79,69 @@ class TransactionController extends Controller
 
     private function transactions(Request $request): Collection
     {
-        return $request->user()
-            ->transactions()
-            ->orderByDesc('date')
-            ->orderByDesc('created_at')
-            ->get(['id', 'name', 'amount', 'date', 'type', 'expense_type', 'is_routine', 'created_at']);
+        $filters = $this->filters($request);
+        $query = $request->user()->transactions();
+
+        if ($filters['q'] !== '') {
+            $query->where('name', 'like', '%'.$this->escapeLike($filters['q']).'%');
+        }
+
+        if ($filters['type'] !== null) {
+            $query->where('type', $filters['type']);
+        }
+
+        if ($filters['from'] !== null) {
+            $query->whereDate('date', '>=', $filters['from']);
+        }
+
+        if ($filters['to'] !== null) {
+            $query->whereDate('date', '<=', $filters['to']);
+        }
+
+        match ($filters['sort']) {
+            'terlama' => $query->orderBy('date')->orderBy('created_at'),
+            'nominal_terbesar' => $query->orderByDesc('amount')->orderByDesc('date'),
+            'nominal_terkecil' => $query->orderBy('amount')->orderByDesc('date'),
+            default => $query->orderByDesc('date')->orderByDesc('created_at'),
+        };
+
+        return $query->get(['id', 'name', 'amount', 'date', 'type', 'expense_type', 'is_routine', 'created_at']);
+    }
+
+    /**
+     * Baca filter dari URL. Nilai yang tidak dikenal diabaikan.
+     *
+     * @return array{q: string, type: string|null, from: string|null, to: string|null, sort: string}
+     */
+    private function filters(Request $request): array
+    {
+        $q = trim((string) $request->query('q', ''));
+        $type = $request->query('type');
+        $from = $this->date($request->query('from'));
+        $to = $this->date($request->query('to'));
+        $sort = $request->query('sort');
+
+        return [
+            'q' => mb_substr($q, 0, 120),
+            'type' => in_array($type, ['income', 'expense'], true) ? $type : null,
+            'from' => $from,
+            'to' => $to,
+            'sort' => in_array($sort, ['terbaru', 'terlama', 'nominal_terbesar', 'nominal_terkecil'], true) ? $sort : 'terbaru',
+        ];
+    }
+
+    private function date(mixed $value): ?string
+    {
+        if (! is_string($value) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+            return null;
+        }
+
+        return strtotime($value) === false ? null : $value;
+    }
+
+    private function escapeLike(string $value): string
+    {
+        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
     }
 
     private function page(Request $request, string $component, Collection $transactions, array $extra = []): Response
@@ -91,6 +149,7 @@ class TransactionController extends Controller
         return Inertia::render($component, [
             'transactions' => $transactions,
             'summary' => $this->summary->forUser($request->user()),
+            'filters' => $this->filters($request),
             ...$extra,
         ]);
     }
