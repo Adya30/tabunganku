@@ -7,6 +7,10 @@ test('pages send the security headers', function () {
         ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
         ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
         ->assertHeaderMissing('Strict-Transport-Security');
+
+    $cacheControl = $this->get(route('login'))->headers->get('Cache-Control');
+
+    expect($cacheControl)->toContain('no-store')->toContain('no-cache');
 });
 
 test('pages over https send the hsts header', function () {

@@ -10,15 +10,13 @@ type SummaryCardsProps = {
 export default function SummaryCards({ summary }: SummaryCardsProps) {
     const totals = [
         {
-            label: 'Total Penjualan',
-            hint: 'Seluruh pemasukan',
+            label: 'Total Pemasukan',
             value: formatRupiah(summary.total.income),
             icon: 'fa-arrow-trend-up',
             tone: 'bg-emerald-50 text-emerald-700',
         },
         {
             label: 'Total Pengeluaran',
-            hint: 'Seluruh pengeluaran',
             value: formatRupiah(summary.total.expense),
             icon: 'fa-arrow-trend-down',
             tone: 'bg-red-50 text-red-600',

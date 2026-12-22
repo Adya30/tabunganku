@@ -391,20 +391,6 @@ export default function Profile({ credentials }: ProfileProps) {
                         className="rounded-2xl border border-brand-100 bg-white p-5 shadow-[0_14px_40px_-30px_rgba(21,91,196,0.4)] sm:p-6"
                     >
                         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                            <div className="flex gap-4">
-                                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-700">
-                                    <FingerprintIcon className="h-6 w-6" />
-                                </span>
-                                <div>
-                                    <h2 className="text-lg font-semibold text-navy-900">
-                                        Login sidik jari
-                                    </h2>
-                                    <p className="mt-1 max-w-xl text-sm leading-relaxed text-slate-600">
-                                        Daftarkan sensor sidik jari di HP atau
-                                        laptop ini agar bisa masuk lebih cepat.
-                                    </p>
-                                </div>
-                            </div>
                             <button
                                 type="button"
                                 onClick={() => void activateFingerprint()}

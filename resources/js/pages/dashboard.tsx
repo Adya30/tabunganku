@@ -58,7 +58,7 @@ export default function Dashboard({
                     variants={staggerContainer}
                     initial="hidden"
                     animate="visible"
-                    className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+                    className="hidden gap-4 sm:grid sm:grid-cols-2 xl:grid-cols-4"
                 >
                     {shortcuts.map((item) => (
                         <motion.div key={item.href} variants={staggerItem}>

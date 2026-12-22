@@ -183,7 +183,7 @@ export default function TransactionList({
                     <motion.li
                         key={transaction.id}
                         variants={staggerItem}
-                        className="rounded-xl border border-slate-100 bg-slate-50/60 p-3"
+                        className="rounded-xl border border-slate-200 bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.06)]"
                     >
                         <div className="flex items-start gap-3">
                             <TypeIcon type={transaction.type} />
@@ -206,7 +206,7 @@ export default function TransactionList({
                                     />
                                 </div>
                                 {hasActions ? (
-                                    <div className="mt-2 flex items-center justify-end border-t border-slate-100 pt-2">
+                                    <div className="mt-2 flex items-center justify-end border-t border-slate-200 pt-2">
                                         <RowActions
                                             transaction={transaction}
                                             onEdit={onEdit}
@@ -283,7 +283,7 @@ export default function TransactionList({
             <div className="hidden overflow-x-auto rounded-2xl border border-brand-100 bg-white shadow-[0_14px_40px_-30px_rgba(21,91,196,0.4)] sm:block">
                 <table className="w-full min-w-[560px] border-collapse text-left text-sm">
                     <thead>
-                        <tr className="border-b border-slate-200 bg-slate-50 text-[11px] tracking-wide text-slate-500 uppercase">
+                        <tr className="border-b border-slate-300 bg-slate-100 text-[11px] tracking-wide text-slate-600 uppercase">
                             <th className="border-r border-slate-100 px-4 py-3 font-semibold last:border-r-0">
                                 Keterangan
                             </th>
@@ -304,13 +304,13 @@ export default function TransactionList({
                         variants={staggerContainer}
                         initial="hidden"
                         animate="visible"
-                        className="divide-y divide-slate-100"
+                        className="divide-y divide-slate-200"
                     >
                         {transactions.map((transaction) => (
                             <motion.tr
                                 key={transaction.id}
                                 variants={staggerItem}
-                                className="transition hover:bg-slate-50"
+                                className="border-b border-slate-200 transition last:border-b-0 hover:bg-slate-50"
                             >
                                 <td className="border-r border-slate-100 px-4 py-3 last:border-r-0">
                                     <div className="flex items-center gap-3">

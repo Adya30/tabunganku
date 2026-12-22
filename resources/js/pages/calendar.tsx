@@ -195,16 +195,6 @@ export default function Calendar({ year, today, notes }: CalendarProps) {
                         className="space-y-4 rounded-2xl border border-brand-100 bg-white p-5 shadow-[0_14px_40px_-30px_rgba(21,91,196,0.4)] sm:p-6"
                         noValidate
                     >
-                        <div>
-                            <h2 className="text-lg font-semibold text-navy-900">
-                                Tandai catatan
-                            </h2>
-                            <p className="mt-1 text-sm text-slate-600">
-                                Pilih tanggal di kalender, lalu isi nama
-                                catatan.
-                            </p>
-                        </div>
-
                         <div className="grid gap-4 md:grid-cols-[1fr_220px]">
                             <FormInput
                                 id="calendar-title"

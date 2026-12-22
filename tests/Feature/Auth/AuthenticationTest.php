@@ -12,6 +12,20 @@ test('guests are redirected to the login page from the dashboard', function () {
     $this->get(route('dashboard'))->assertRedirect(route('login'));
 });
 
+test('logged in users are sent away from the login page', function () {
+    $this->actingAs(User::factory()->create())
+        ->get(route('login'))
+        ->assertRedirect(route('dashboard'));
+});
+
+test('the home page sends guests to login and users to the dashboard', function () {
+    $this->get(route('home'))->assertRedirect(route('login'));
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('home'))
+        ->assertRedirect(route('dashboard'));
+});
+
 test('the login page renders', function () {
     $this->get(route('login'))
         ->assertOk()

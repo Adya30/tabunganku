@@ -190,11 +190,6 @@ export default function AiChatWidget() {
     const [canSpeakOutput] = useState(() => supportsSpeechOutput());
     const [level, setLevel] = useState(0);
     const [speakingIndex, setSpeakingIndex] = useState<number | null>(null);
-    const [holdToTalk] = useState(
-        () =>
-            typeof window !== 'undefined' &&
-            window.matchMedia('(pointer: coarse)').matches,
-    );
     const scrollRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
     const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
@@ -264,7 +259,7 @@ export default function AiChatWidget() {
             return;
         }
 
-        const recognition = createRecognition(holdToTalk);
+        const recognition = createRecognition(true);
 
         if (!recognition) {
             setError('Browser ini belum mendukung suara. Pakai Chrome.');
@@ -321,15 +316,13 @@ export default function AiChatWidget() {
             recognition.start();
             setListening(true);
 
-            if (!holdToTalk) {
-                void startInputMeter(setLevel).then((stop) => {
-                    if (recognitionRef.current === recognition) {
-                        meterStopRef.current = stop;
-                    } else {
-                        stop();
-                    }
-                });
-            }
+            void startInputMeter(setLevel).then((stop) => {
+                if (recognitionRef.current === recognition) {
+                    meterStopRef.current = stop;
+                } else {
+                    stop();
+                }
+            });
         } catch {
             recognitionRef.current = null;
             setListening(false);
@@ -492,7 +485,11 @@ export default function AiChatWidget() {
 
     return (
         <>
-            <div className="fixed right-4 bottom-4 z-50 sm:right-6 sm:bottom-6">
+            <div
+                className={`fixed right-4 bottom-4 z-50 sm:right-6 sm:bottom-6 ${
+                    open ? 'hidden sm:block' : ''
+                }`}
+            >
                 <button
                     type="button"
                     onClick={() => setOpen((current) => !current)}
@@ -512,6 +509,18 @@ export default function AiChatWidget() {
 
             <AnimatePresence>
                 {open ? (
+                    <motion.div
+                        key="backdrop"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.18, ease: 'easeOut' }}
+                        onClick={() => setOpen(false)}
+                        aria-hidden="true"
+                        className="fixed inset-0 z-40 bg-navy-900/30 backdrop-blur-sm sm:hidden"
+                    />
+                ) : null}
+                {open ? (
                     <motion.section
                         initial={{ opacity: 0, y: 16, scale: 0.97 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -519,7 +528,7 @@ export default function AiChatWidget() {
                         transition={{ duration: 0.18, ease: 'easeOut' }}
                         style={{ transformOrigin: 'bottom right' }}
                         aria-label="Asisten AI keuangan"
-                        className="fixed right-4 bottom-22 z-50 flex max-h-[min(34rem,calc(100vh-7rem))] w-[min(23rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-brand-100 bg-white shadow-2xl sm:right-6 sm:bottom-24"
+                        className="fixed inset-0 z-50 flex h-[100dvh] w-full flex-col overflow-hidden bg-white shadow-2xl sm:inset-auto sm:right-6 sm:bottom-24 sm:h-auto sm:max-h-[min(34rem,calc(100vh-7rem))] sm:w-[min(23rem,calc(100vw-2rem))] sm:rounded-2xl sm:border sm:border-brand-100"
                     >
                         <header className="flex items-center justify-between gap-2 border-b border-brand-100 bg-white px-4 py-3">
                             <div className="flex min-w-0 items-center gap-2">
@@ -536,6 +545,17 @@ export default function AiChatWidget() {
                                 </div>
                             </div>
                             <div className="flex shrink-0 items-center gap-1">
+                                <button
+                                    type="button"
+                                    onClick={() => setOpen(false)}
+                                    aria-label="Tutup asisten AI"
+                                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-50 hover:text-navy-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 sm:hidden"
+                                >
+                                    <i
+                                        className="fa-solid fa-xmark"
+                                        aria-hidden="true"
+                                    />
+                                </button>
                                 <button
                                     type="button"
                                     onClick={clearHistory}
@@ -788,56 +808,19 @@ export default function AiChatWidget() {
                             {canSpeakInput ? (
                                 <button
                                     type="button"
-                                    onClick={
-                                        holdToTalk ? undefined : handleMicPress
-                                    }
-                                    onPointerDown={
-                                        holdToTalk
-                                            ? (event) => {
-                                                  event.preventDefault();
-                                                  event.currentTarget.setPointerCapture(
-                                                      event.pointerId,
-                                                  );
-                                                  startListening();
-                                              }
-                                            : undefined
-                                    }
-                                    onPointerUp={
-                                        holdToTalk
-                                            ? (event) => {
-                                                  event.currentTarget.releasePointerCapture?.(
-                                                      event.pointerId,
-                                                  );
-                                                  stopListening();
-                                              }
-                                            : undefined
-                                    }
-                                    onPointerCancel={
-                                        holdToTalk
-                                            ? () => stopListening()
-                                            : undefined
-                                    }
-                                    onContextMenu={
-                                        holdToTalk
-                                            ? (event) => event.preventDefault()
-                                            : undefined
-                                    }
+                                    onClick={handleMicPress}
                                     title={
-                                        holdToTalk
-                                            ? 'Tahan untuk bicara'
-                                            : listening
-                                              ? 'Berhenti merekam'
-                                              : 'Bicara ke asisten'
+                                        listening
+                                            ? 'Klik untuk berhenti'
+                                            : 'Klik untuk bicara'
                                     }
                                     aria-label={
-                                        holdToTalk
-                                            ? 'Tahan untuk bicara'
-                                            : listening
-                                              ? 'Berhenti merekam'
-                                              : 'Bicara ke asisten'
+                                        listening
+                                            ? 'Berhenti merekam'
+                                            : 'Bicara ke asisten'
                                     }
                                     aria-pressed={listening}
-                                    className={`flex h-10 w-10 shrink-0 cursor-pointer touch-none items-center justify-center rounded-xl transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${
+                                    className={`flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${
                                         listening
                                             ? 'animate-pulse bg-red-500 text-white'
                                             : 'border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-navy-900'
@@ -846,9 +829,7 @@ export default function AiChatWidget() {
                                     <i
                                         className={`fa-solid ${
                                             listening
-                                                ? holdToTalk
-                                                    ? 'fa-microphone-lines'
-                                                    : 'fa-stop'
+                                                ? 'fa-stop'
                                                 : 'fa-microphone'
                                         }`}
                                         aria-hidden="true"
