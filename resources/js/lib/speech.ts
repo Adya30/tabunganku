@@ -17,6 +17,11 @@ export type SpeechResultEvent = {
     results: SpeechResultList;
 };
 
+export type SpeechErrorEvent = {
+    error?: string;
+    message?: string;
+};
+
 export type SpeechRecognitionLike = {
     lang: string;
     continuous: boolean;
@@ -24,7 +29,7 @@ export type SpeechRecognitionLike = {
     start: () => void;
     stop: () => void;
     onresult: ((event: SpeechResultEvent) => void) | null;
-    onerror: (() => void) | null;
+    onerror: ((event: SpeechErrorEvent) => void) | null;
     onend: (() => void) | null;
 };
 
@@ -43,6 +48,18 @@ export function supportsSpeechInput(): boolean {
     return Boolean(
         speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition,
     );
+}
+
+/**
+ * Pengukur level suara memakai mikrofon kedua. Di ponsel, mikrofon kedua ini
+ * memutus pengenal suara, jadi meter hanya dipakai di perangkat dengan tetikus.
+ */
+export function supportsInputMeter(): boolean {
+    if (typeof window === 'undefined' || !window.matchMedia) {
+        return false;
+    }
+
+    return window.matchMedia('(pointer: fine)').matches;
 }
 
 export function supportsSpeechOutput(): boolean {

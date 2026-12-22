@@ -10,6 +10,7 @@ import {
     speak,
     startInputMeter,
     stopSpeaking,
+    supportsInputMeter,
     supportsSpeechInput,
     supportsSpeechOutput,
     type SpeechRecognitionLike,
@@ -187,6 +188,7 @@ export default function AiChatWidget() {
     const [error, setError] = useState<string | null>(null);
     const [listening, setListening] = useState(false);
     const [canSpeakInput] = useState(() => supportsSpeechInput());
+    const [canMeter] = useState(() => supportsInputMeter());
     const [canSpeakOutput] = useState(() => supportsSpeechOutput());
     const [level, setLevel] = useState(0);
     const [speakingIndex, setSpeakingIndex] = useState<number | null>(null);
@@ -259,6 +261,14 @@ export default function AiChatWidget() {
             return;
         }
 
+        if (!window.isSecureContext) {
+            setError(
+                'Suara hanya jalan lewat HTTPS. Buka aplikasi dengan https://.',
+            );
+
+            return;
+        }
+
         const recognition = createRecognition(true);
 
         if (!recognition) {
@@ -295,11 +305,22 @@ export default function AiChatWidget() {
             setInput(`${finalText}${interim}`.trimStart());
         };
 
-        recognition.onerror = () => {
+        recognition.onerror = (event) => {
             recognitionRef.current = null;
             setListening(false);
             stopMeter();
-            setError('Suara tidak tertangkap. Coba lagi atau ketik manual.');
+
+            const code = event?.error ?? '';
+
+            if (code === 'aborted' || code === 'no-speech') {
+                return;
+            }
+
+            setError(
+                code === 'not-allowed' || code === 'service-not-allowed'
+                    ? 'Izin mikrofon ditolak. Beri izin mikrofon untuk situs ini, lalu coba lagi.'
+                    : 'Suara tidak tertangkap. Coba lagi atau ketik manual.',
+            );
         };
 
         recognition.onend = () => {
@@ -316,13 +337,15 @@ export default function AiChatWidget() {
             recognition.start();
             setListening(true);
 
-            void startInputMeter(setLevel).then((stop) => {
-                if (recognitionRef.current === recognition) {
-                    meterStopRef.current = stop;
-                } else {
-                    stop();
-                }
-            });
+            if (canMeter) {
+                void startInputMeter(setLevel).then((stop) => {
+                    if (recognitionRef.current === recognition) {
+                        meterStopRef.current = stop;
+                    } else {
+                        stop();
+                    }
+                });
+            }
         } catch {
             recognitionRef.current = null;
             setListening(false);
