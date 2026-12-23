@@ -6,10 +6,10 @@ import {
     h as i,
     m as a,
     p as o,
-} from './icons-CSxZgtbr.js';
-import { a as s, c, i as l, l as u, n as d, s as f } from './app-nW-eaq-N.js';
-import { n as p, t as m } from './routes-C5qJZJPt.js';
-import { n as h, t as g } from './http-DvKLifzv.js';
+} from './icons-corhGKMR.js';
+import { a as s, c, i as l, l as u, n as d, s as f } from './app-B9ayZU2v.js';
+import { n as p, t as m } from './routes-TJbTIpgK.js';
+import { n as h, t as g } from './http-DCbhb_KF.js';
 var _ = o(),
     v = u(s(), 1),
     y = (0, v.createContext)({});
@@ -9509,6 +9509,12 @@ function pm() {
         lm(n);
     }, [n]),
         (0, v.useEffect)(() => {
+            let e = O.current;
+            e &&
+                ((e.style.height = `auto`),
+                (e.style.height = `${Math.min(e.scrollHeight, 132)}px`));
+        }, [i, e]),
+        (0, v.useEffect)(() => {
             if (!e) {
                 (nm(), E(null), w(0));
                 return;
@@ -10090,7 +10096,7 @@ function pm() {
                                   }),
                                   (0, _.jsxs)(`form`, {
                                       onSubmit: F,
-                                      className: `flex items-center gap-2 border-t border-brand-100 bg-white px-3 py-3`,
+                                      className: `flex items-end gap-2 border-t border-brand-100 bg-white px-3 py-3`,
                                       children: [
                                           p
                                               ? (0, _.jsx)(mm, {
@@ -10116,17 +10122,25 @@ function pm() {
                                                     }),
                                                 })
                                               : null,
-                                          (0, _.jsx)(`input`, {
+                                          (0, _.jsx)(`textarea`, {
                                               ref: O,
                                               value: i,
-                                              onChange: (e) =>
-                                                  a(e.target.value),
+                                              rows: 1,
+                                              onChange: (e) => {
+                                                  a(e.target.value);
+                                              },
+                                              onKeyDown: (e) => {
+                                                  e.key === `Enter` &&
+                                                      !e.shiftKey &&
+                                                      (e.preventDefault(),
+                                                      e.currentTarget.form?.requestSubmit());
+                                              },
                                               maxLength: 2e3,
                                               placeholder: p
                                                   ? `Silakan bicara...`
                                                   : `Tanya soal keuanganmu...`,
                                               'aria-label': `Pertanyaan untuk asisten AI`,
-                                              className: `h-10 min-w-0 flex-1 rounded-xl border border-slate-200 px-3 text-sm text-navy-900 transition outline-none placeholder:text-slate-400 focus:border-brand-400 focus:ring-2 focus:ring-brand-100`,
+                                              className: `max-h-[132px] min-h-10 min-w-0 flex-1 resize-none overflow-y-auto rounded-xl border border-slate-200 px-3 py-2.5 text-sm leading-5 text-navy-900 transition outline-none placeholder:text-slate-400 focus:border-brand-400 focus:ring-2 focus:ring-brand-100`,
                                           }),
                                           (0, _.jsx)(`button`, {
                                               type: `submit`,

@@ -193,13 +193,24 @@ export default function AiChatWidget() {
     const [level, setLevel] = useState(0);
     const [speakingIndex, setSpeakingIndex] = useState<number | null>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
-    const inputRef = useRef<HTMLInputElement>(null);
+    const inputRef = useRef<HTMLTextAreaElement>(null);
     const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
     const meterStopRef = useRef<(() => void) | null>(null);
 
     useEffect(() => {
         writeHistory(messages);
     }, [messages]);
+
+    useEffect(() => {
+        const element = inputRef.current;
+
+        if (!element) {
+            return;
+        }
+
+        element.style.height = 'auto';
+        element.style.height = `${Math.min(element.scrollHeight, 132)}px`;
+    }, [input, open]);
 
     useEffect(() => {
         if (!open) {
@@ -823,7 +834,7 @@ export default function AiChatWidget() {
 
                         <form
                             onSubmit={submit}
-                            className="flex items-center gap-2 border-t border-brand-100 bg-white px-3 py-3"
+                            className="flex items-end gap-2 border-t border-brand-100 bg-white px-3 py-3"
                         >
                             {listening ? (
                                 <EqualizerBars active level={level} />
@@ -859,12 +870,22 @@ export default function AiChatWidget() {
                                     />
                                 </button>
                             ) : null}
-                            <input
+                            <textarea
                                 ref={inputRef}
                                 value={input}
-                                onChange={(event) =>
-                                    setInput(event.target.value)
-                                }
+                                rows={1}
+                                onChange={(event) => {
+                                    setInput(event.target.value);
+                                }}
+                                onKeyDown={(event) => {
+                                    if (
+                                        event.key === 'Enter' &&
+                                        !event.shiftKey
+                                    ) {
+                                        event.preventDefault();
+                                        event.currentTarget.form?.requestSubmit();
+                                    }
+                                }}
                                 maxLength={2000}
                                 placeholder={
                                     listening
@@ -872,7 +893,7 @@ export default function AiChatWidget() {
                                         : 'Tanya soal keuanganmu...'
                                 }
                                 aria-label="Pertanyaan untuk asisten AI"
-                                className="h-10 min-w-0 flex-1 rounded-xl border border-slate-200 px-3 text-sm text-navy-900 transition outline-none placeholder:text-slate-400 focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
+                                className="max-h-[132px] min-h-10 min-w-0 flex-1 resize-none overflow-y-auto rounded-xl border border-slate-200 px-3 py-2.5 text-sm leading-5 text-navy-900 transition outline-none placeholder:text-slate-400 focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
                             />
                             <button
                                 type="submit"

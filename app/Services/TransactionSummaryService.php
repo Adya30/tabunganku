@@ -12,6 +12,7 @@ class TransactionSummaryService
         $today = now()->toDateString();
 
         return [
+            'todayDate' => $today,
             'today' => $this->period($user->transactions(), $today, $today),
             'month' => $this->period(
                 $user->transactions(),

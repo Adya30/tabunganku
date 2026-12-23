@@ -163,3 +163,40 @@ test('transactions can be searched, filtered and sorted', function () {
     $this->get(route('transactions.index', ['q' => '%']))
         ->assertInertia(fn ($page) => $page->has('transactions', 0));
 });
+
+test('a transaction moved to yesterday leaves the today summary', function () {
+    $user = User::factory()->create();
+    $today = now()->toDateString();
+    $yesterday = now()->subDay()->toDateString();
+
+    $this->actingAs($user);
+
+    $this->post(route('transactions.store'), [
+        'name' => 'Belanja',
+        'amount' => 90000,
+        'date' => $today,
+        'type' => 'expense',
+        'expense_type' => 'harian',
+        'is_routine' => false,
+    ])->assertSessionHas('status');
+
+    $transaction = $user->transactions()->where('name', 'Belanja')->firstOrFail();
+
+    $this->put(route('transactions.update', $transaction), [
+        'name' => 'Belanja',
+        'amount' => 90000,
+        'date' => $yesterday,
+        'type' => 'expense',
+        'expense_type' => 'harian',
+        'is_routine' => false,
+    ])->assertSessionHas('status');
+
+    expect($transaction->refresh()->date->toDateString())->toBe($yesterday);
+
+    $this->get(route('dashboard'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('summary.todayDate', $today)
+            ->where('summary.today.expense', 0)
+            ->where('summary.total.expense', 90000));
+});

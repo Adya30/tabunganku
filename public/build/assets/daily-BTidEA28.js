@@ -1,8 +1,8 @@
-import { g as e, p as t } from './icons-CSxZgtbr.js';
-import { t as n } from './app-nW-eaq-N.js';
-import { b as r, n as i, t as a } from './app-layout-DejoUae0.js';
-import { t as o } from './summary-cards-Cmlxt3R9.js';
-import { t as s } from './transaction-list-BlqPpr4D.js';
+import { g as e, p as t } from './icons-corhGKMR.js';
+import { t as n } from './app-B9ayZU2v.js';
+import { b as r, n as i, t as a } from './app-layout-CVJU2m8t.js';
+import { t as o } from './summary-cards-AGvGyWGS.js';
+import { t as s } from './transaction-list-B9NuGvCx.js';
 var c = e(),
     l = t();
 function u(e) {
@@ -10,7 +10,7 @@ function u(e) {
         { transactions: u, summary: d } = e,
         f;
     t[0] === Symbol.for(`react.memo_cache_sentinel`)
-        ? ((f = (0, l.jsx)(n, { title: `Bulanan` })), (t[0] = f))
+        ? ((f = (0, l.jsx)(n, { title: `Harian` })), (t[0] = f))
         : (f = t[0]);
     let p;
     t[1] === d
@@ -20,7 +20,7 @@ function u(e) {
     t[3] === Symbol.for(`react.memo_cache_sentinel`)
         ? ((m = (0, l.jsx)(`h2`, {
               className: `text-lg font-semibold text-navy-900`,
-              children: `Transaksi bulan ini`,
+              children: `Transaksi hari ini`,
           })),
           (t[3] = m))
         : (m = t[3]);
@@ -29,7 +29,7 @@ function u(e) {
         ? (h = t[5])
         : ((h = (0, l.jsxs)(`p`, {
               className: `mt-1 text-sm text-slate-600`,
-              children: [u.length, ` catatan tercatat bulan ini.`],
+              children: [u.length, ` catatan tercatat hari ini.`],
           })),
           (t[4] = u.length),
           (t[5] = h));
@@ -38,7 +38,7 @@ function u(e) {
         ? (g = t[7])
         : ((g = (0, l.jsx)(s, {
               transactions: u,
-              emptyMessage: `Belum ada transaksi bulan ini.`,
+              emptyMessage: `Belum ada transaksi hari ini.`,
           })),
           (t[6] = u),
           (t[7] = g));
@@ -61,7 +61,7 @@ function u(e) {
                   children: [
                       f,
                       (0, l.jsxs)(a, {
-                          title: `Dashboard bulanan`,
+                          title: `Dashboard harian`,
                           children: [p, _],
                       }),
                   ],

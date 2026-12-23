@@ -1,4 +1,4 @@
-import { h as e } from './icons-CSxZgtbr.js';
+import { h as e } from './icons-corhGKMR.js';
 var t = (e) => ({ url: t.url(e), method: `get` });
 ((t.definition = { methods: [`get`, `head`], url: `/` }),
     (t.url = (n) => t.definition.url + e(n)),

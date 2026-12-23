@@ -5,12 +5,12 @@ import {
     n as r,
     p as i,
     t as a,
-} from './icons-CSxZgtbr.js';
-import { i as o, n as s, r as c, t as l } from './app-nW-eaq-N.js';
-import { t as u } from './auth-layout-BSsGe_wO.js';
-import { t as d } from './form-input-DSbv4hYq.js';
-import { t as f } from './use-cooldown-D0pbfAkA.js';
-import { r as p } from './routes-C5qJZJPt.js';
+} from './icons-corhGKMR.js';
+import { i as o, n as s, r as c, t as l } from './app-B9ayZU2v.js';
+import { t as u } from './auth-layout-DBaNbBaD.js';
+import { t as d } from './form-input-DrFAlr7x.js';
+import { t as f } from './use-cooldown-5Bl5qDUa.js';
+import { r as p } from './routes-TJbTIpgK.js';
 var m = e(),
     h = (e) => ({ url: h.url(e), method: `get` });
 ((h.definition = { methods: [`get`, `head`], url: `/forgot-password` }),

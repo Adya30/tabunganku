@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { formatRupiah } from '@/lib/format';
+import { formatDate, formatRupiah } from '@/lib/format';
 import { staggerContainer, staggerItem } from '@/lib/motion';
 import type { Summary } from '@/types/finance';
 
@@ -26,8 +26,12 @@ export default function SummaryCards({ summary }: SummaryCardsProps) {
     ];
 
     const periods = [
-        { label: 'Hari Ini', period: summary.today },
-        { label: 'Bulan Ini', period: summary.month },
+        {
+            label: 'Hari Ini',
+            period: summary.today,
+            note: formatDate(summary.todayDate),
+        },
+        { label: 'Bulan Ini', period: summary.month, note: null },
     ];
 
     return (
@@ -74,6 +78,11 @@ export default function SummaryCards({ summary }: SummaryCardsProps) {
                     >
                         <p className="text-sm font-medium text-slate-600">
                             {card.label}
+                            {card.note ? (
+                                <span className="ml-1 text-xs font-normal text-slate-400">
+                                    {card.note}
+                                </span>
+                            ) : null}
                         </p>
                         <dl className="mt-3 space-y-1.5 text-sm">
                             <div className="flex items-center justify-between gap-2">

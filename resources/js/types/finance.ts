@@ -33,6 +33,7 @@ export type SummaryPeriod = {
 };
 
 export type Summary = {
+    todayDate: string;
     today: SummaryPeriod;
     month: SummaryPeriod;
     total: SummaryPeriod;
