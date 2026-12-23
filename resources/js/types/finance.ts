@@ -13,18 +13,10 @@ export type Transaction = {
     created_at: string;
 };
 
-export type TransactionSort =
-    | 'terbaru'
-    | 'terlama'
-    | 'nominal_terbesar'
-    | 'nominal_terkecil';
-
 export type TransactionFilters = {
     q: string;
     type: TransactionType | null;
-    from: string | null;
-    to: string | null;
-    sort: TransactionSort;
+    date: string | null;
 };
 
 export type SummaryPeriod = {
@@ -48,5 +40,6 @@ export type AppNotification = {
     amount: number | null;
     date: string;
     days_left: number | null;
+    is_routine: boolean;
     created_at: string;
 };

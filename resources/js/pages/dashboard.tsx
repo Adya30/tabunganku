@@ -41,8 +41,8 @@ export default function Dashboard({
             icon: 'fa-calendar-days',
         },
         {
-            title: 'Pengeluaran Rutin',
-            description: 'Daftar pengeluaran rutin yang berulang.',
+            title: 'Transaksi Rutin',
+            description: 'Daftar pemasukan dan pengeluaran rutin yang berulang.',
             href: routine.url(),
             icon: 'fa-repeat',
         },

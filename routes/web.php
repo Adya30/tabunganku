@@ -11,6 +11,7 @@ use App\Http\Controllers\Auth\WebAuthnLoginController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\TransactionController;
 use Illuminate\Support\Facades\Route;
 
@@ -64,6 +65,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/ai-chat/actions', AiActionController::class)
         ->middleware('throttle:ai-chat')
         ->name('ai-chat.actions');
+
+    Route::post('/push/subscriptions', [PushSubscriptionController::class, 'store'])->name('push.subscriptions.store');
+    Route::delete('/push/subscriptions', [PushSubscriptionController::class, 'destroy'])->name('push.subscriptions.destroy');
 
     Route::post('/settings/fingerprint/options', [WebAuthnCredentialController::class, 'options'])->name('fingerprint.options');
     Route::post('/settings/fingerprint', [WebAuthnCredentialController::class, 'store'])->name('fingerprint.store');

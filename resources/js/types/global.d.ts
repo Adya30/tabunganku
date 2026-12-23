@@ -16,6 +16,9 @@ declare module '@inertiajs/core' {
                 status: string | null;
             };
             notifications: AppNotification[];
+            push: {
+                publicKey: string | null;
+            };
             [key: string]: unknown;
         };
     }

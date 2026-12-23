@@ -75,7 +75,7 @@ class AiFinancialAdvisor
                             'date' => ['type' => 'string', 'description' => 'Tanggal format YYYY-MM-DD.'],
                             'type' => ['type' => 'string', 'enum' => ['income', 'expense']],
                             'expense_type' => ['type' => 'string', 'enum' => ['harian', 'bulanan'], 'description' => 'Wajib untuk pengeluaran.'],
-                            'is_routine' => ['type' => 'boolean', 'description' => 'True jika pengeluaran berulang tiap bulan.'],
+                            'is_routine' => ['type' => 'boolean', 'description' => 'True jika pemasukan atau pengeluaran berulang tiap bulan.'],
                         ],
                         'required' => ['name', 'amount', 'date', 'type'],
                     ],
@@ -193,7 +193,7 @@ class AiFinancialAdvisor
                 'date' => (string) ($arguments['date'] ?? ''),
                 'type' => $type,
                 'expense_type' => $type === 'expense' ? ((($arguments['expense_type'] ?? 'harian') === 'bulanan') ? 'bulanan' : 'harian') : null,
-                'is_routine' => $type === 'expense' && (bool) ($arguments['is_routine'] ?? false),
+                'is_routine' => (bool) ($arguments['is_routine'] ?? false),
             ];
         }
 
@@ -262,8 +262,13 @@ class AiFinancialAdvisor
         $month = $this->formatPeriod($summary['month']);
         $total = $this->formatPeriod($summary['total']);
 
-        $routine = (int) $user->transactions()
+        $routineExpense = (int) $user->transactions()
             ->where('type', 'expense')
+            ->where('is_routine', true)
+            ->sum('amount');
+
+        $routineIncome = (int) $user->transactions()
+            ->where('type', 'income')
             ->where('is_routine', true)
             ->sum('amount');
 
@@ -287,7 +292,8 @@ class AiFinancialAdvisor
             'Ringkasan hari ini: '.$today,
             'Ringkasan bulan ini: '.$month,
             'Ringkasan semua waktu: '.$total,
-            'Total pengeluaran rutin tercatat: Rp '.number_format($routine, 0, ',', '.'),
+            'Total pengeluaran rutin tercatat: Rp '.number_format($routineExpense, 0, ',', '.'),
+            'Total pemasukan rutin tercatat: Rp '.number_format($routineIncome, 0, ',', '.'),
             '',
             'Transaksi terakhir:',
             ...($recent->isEmpty() ? ['- Belum ada transaksi.'] : $recent->all()),

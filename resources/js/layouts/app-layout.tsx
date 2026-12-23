@@ -116,7 +116,7 @@ export default function AppLayout({ title, children }: AppLayoutProps) {
             icon: 'fa-calendar-days',
         },
         {
-            label: 'Pengeluaran Rutin',
+            label: 'Transaksi Rutin',
             href: routine.url(),
             icon: 'fa-repeat',
         },

@@ -7,6 +7,7 @@
         <link rel="icon" href="/logo.webp" type="image/webp">
         <link rel="apple-touch-icon" href="/logo.webp">
         <meta name="theme-color" content="#1d6fe8">
+        <meta name="csrf-token" content="{{ csrf_token() }}">
 
         <script>
             (function () {

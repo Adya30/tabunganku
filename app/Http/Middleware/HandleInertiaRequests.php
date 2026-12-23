@@ -25,6 +25,9 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'status' => fn (): ?string => $request->session()->get('status'),
             ],
+            'push' => [
+                'publicKey' => fn (): ?string => config('webpush.vapid.public_key'),
+            ],
             'notifications' => function () use ($request) {
                 $user = $request->user();
 
@@ -33,7 +36,7 @@ class HandleInertiaRequests extends Middleware
                 }
 
                 $calendarNotifications = $user->calendarNotes()
-                    ->whereBetween('date', [now()->toDateString(), now()->addDays(4)->toDateString()])
+                    ->whereBetween('date', [now()->subDays(2)->toDateString(), now()->addDays(4)->toDateString()])
                     ->orderBy('date')
                     ->get(['id', 'title', 'date', 'created_at'])
                     ->map(fn ($note) => [
@@ -43,13 +46,15 @@ class HandleInertiaRequests extends Middleware
                         'amount' => null,
                         'date' => $note->date->toDateString(),
                         'days_left' => (int) now()->startOfDay()->diffInDays($note->date->copy()->startOfDay()),
+                        'is_routine' => false,
                         'created_at' => $note->created_at,
                     ]);
 
                 $transactionNotifications = $user->transactions()
+                    ->whereDate('date', '>=', now()->subDays(2)->toDateString())
                     ->orderByDesc('created_at')
                     ->limit(8)
-                    ->get(['id', 'name', 'amount', 'date', 'type', 'created_at'])
+                    ->get(['id', 'name', 'amount', 'date', 'type', 'is_routine', 'created_at'])
                     ->map(fn ($transaction) => [
                         'id' => $transaction->id,
                         'kind' => $transaction->type,
@@ -57,6 +62,7 @@ class HandleInertiaRequests extends Middleware
                         'amount' => $transaction->amount,
                         'date' => $transaction->date->toDateString(),
                         'days_left' => null,
+                        'is_routine' => (bool) $transaction->is_routine,
                         'created_at' => $transaction->created_at,
                     ]);
 

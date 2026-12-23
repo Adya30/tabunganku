@@ -14,14 +14,12 @@ export default function SummaryCards({ summary }: SummaryCardsProps) {
             value: formatRupiah(summary.total.income),
             icon: 'fa-arrow-trend-up',
             tone: 'bg-emerald-50 text-emerald-700',
-            hint: 'Dari seluruh catatan',
         },
         {
             label: 'Total Pengeluaran',
             value: formatRupiah(summary.total.expense),
             icon: 'fa-arrow-trend-down',
             tone: 'bg-red-50 text-red-600',
-            hint: 'Dari seluruh catatan',
         },
     ];
 

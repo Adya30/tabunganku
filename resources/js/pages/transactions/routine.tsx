@@ -9,13 +9,25 @@ import type { Transaction } from '@/types/finance';
 type RoutineProps = {
     transactions: Transaction[];
     totalRoutine: number;
+    totalRoutineIncome: number;
 };
 
-export default function Routine({ transactions, totalRoutine }: RoutineProps) {
+export default function Routine({
+    transactions,
+    totalRoutine,
+    totalRoutineIncome,
+}: RoutineProps) {
+    const routineExpenses = transactions.filter(
+        (transaction) => transaction.type === 'expense',
+    );
+    const routineIncomes = transactions.filter(
+        (transaction) => transaction.type === 'income',
+    );
+
     return (
         <>
-            <Head title="Pengeluaran Rutin" />
-            <AppLayout title="Pengeluaran rutin">
+            <Head title="Transaksi Rutin" />
+            <AppLayout title="Transaksi rutin">
                 <motion.section
                     variants={staggerContainer}
                     initial="hidden"
@@ -41,7 +53,7 @@ export default function Routine({ transactions, totalRoutine }: RoutineProps) {
                             {formatRupiah(totalRoutine)}
                         </p>
                         <p className="mt-1 text-xs text-slate-500">
-                            Akumulasi semua pengeluaran rutin.
+                            {routineExpenses.length} pengeluaran rutin tercatat.
                         </p>
                     </motion.div>
                     <motion.div
@@ -50,20 +62,20 @@ export default function Routine({ transactions, totalRoutine }: RoutineProps) {
                     >
                         <div className="flex items-center justify-between gap-3">
                             <p className="text-sm font-medium text-slate-600">
-                                Jumlah Catatan Rutin
+                                Total Pemasukan Rutin
                             </p>
-                            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-sm text-brand-700">
+                            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-sm text-emerald-700">
                                 <i
-                                    className="fa-solid fa-list-check"
+                                    className="fa-solid fa-repeat"
                                     aria-hidden="true"
                                 />
                             </span>
                         </div>
                         <p className="mt-3 text-2xl font-semibold tracking-tight text-navy-900">
-                            {transactions.length}
+                            {formatRupiah(totalRoutineIncome)}
                         </p>
                         <p className="mt-1 text-xs text-slate-500">
-                            Pengeluaran rutin yang tercatat.
+                            {routineIncomes.length} pemasukan rutin tercatat.
                         </p>
                     </motion.div>
                 </motion.section>
@@ -77,8 +89,22 @@ export default function Routine({ transactions, totalRoutine }: RoutineProps) {
                         Daftar pengeluaran rutin
                     </h2>
                     <TransactionList
-                        transactions={transactions}
+                        transactions={routineExpenses}
                         emptyMessage="Belum ada pengeluaran rutin. Tandai pengeluaran sebagai rutin di menu Pencatatan."
+                    />
+                </motion.section>
+
+                <motion.section
+                    variants={fadeUp}
+                    initial="hidden"
+                    animate="visible"
+                >
+                    <h2 className="text-lg font-semibold text-navy-900">
+                        Daftar pemasukan rutin
+                    </h2>
+                    <TransactionList
+                        transactions={routineIncomes}
+                        emptyMessage="Belum ada pemasukan rutin. Tandai pemasukan sebagai rutin di menu Pencatatan."
                     />
                 </motion.section>
             </AppLayout>

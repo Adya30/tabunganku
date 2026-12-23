@@ -311,22 +311,25 @@ export default function TransactionsIndex({
                                     ) : null}
                                 </div>
 
-                                <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
-                                    <input
-                                        type="checkbox"
-                                        checked={form.data.is_routine}
-                                        onChange={(event) =>
-                                            form.setData(
-                                                'is_routine',
-                                                event.target.checked,
-                                            )
-                                        }
-                                        className="h-4 w-4 cursor-pointer rounded border-slate-300 accent-brand-600"
-                                    />
-                                    Pengeluaran rutin
-                                </label>
                             </div>
                         ) : null}
+
+                        <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-sm text-slate-700">
+                            <input
+                                type="checkbox"
+                                checked={form.data.is_routine}
+                                onChange={(event) =>
+                                    form.setData(
+                                        'is_routine',
+                                        event.target.checked,
+                                    )
+                                }
+                                className="h-4 w-4 cursor-pointer rounded border-slate-300 accent-brand-600"
+                            />
+                            {form.data.type === 'income'
+                                ? 'Pemasukan rutin'
+                                : 'Pengeluaran rutin'}
+                        </label>
 
                         <div className="flex gap-2">
                             <button
@@ -367,9 +370,6 @@ export default function TransactionsIndex({
 
                     <motion.div variants={staggerItem}>
                         <div className="flex items-center justify-between gap-3">
-                            <h2 className="text-lg font-semibold text-navy-900">
-                                Daftar catatan
-                            </h2>
                             <button
                                 type="button"
                                 onClick={openForm}

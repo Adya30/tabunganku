@@ -62,6 +62,15 @@
     }
 }
 
+.no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
 html.dark {
     color-scheme: dark;
 }
@@ -171,24 +180,12 @@ html.dark {
     color: #fde68a;
 }
 
-.dark .border-brand-100 {
-    border-color: #22324a;
-}
-
-.dark .border-brand-200 {
-    border-color: #2a4368;
-}
-
-.dark .border-slate-100 {
-    border-color: #1e2d45;
-}
-
-.dark .border-slate-200 {
-    border-color: #2a3b56;
-}
-
+.dark .border-brand-100,
+.dark .border-brand-200,
+.dark .border-slate-100,
+.dark .border-slate-200,
 .dark .border-slate-300 {
-    border-color: #3a4d6b;
+    border-color: #22324a;
 }
 
 .dark .border-emerald-200 {
@@ -203,8 +200,14 @@ html.dark {
     border-color: rgb(245 158 11 / 0.4);
 }
 
-.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
-    border-color: #1e2d45;
+.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]),
+.dark .divide-brand-100 > :not([hidden]) ~ :not([hidden]) {
+    border-color: #22324a;
+}
+
+.dark .divide-y > :not([hidden]) ~ :not([hidden]) {
+    border-color: #22324a;
 }
 
 .dark .hover\:bg-slate-50:hover {

@@ -43,12 +43,16 @@ class TransactionController extends Controller
     public function routine(Request $request): Response
     {
         $transactions = $this->transactions($request)
-            ->where('type', 'expense')
             ->where('is_routine', true)
             ->values();
 
         return $this->page($request, 'transactions/routine', $transactions, [
-            'totalRoutine' => (int) $transactions->sum('amount'),
+            'totalRoutine' => (int) $transactions
+                ->where('type', 'expense')
+                ->sum('amount'),
+            'totalRoutineIncome' => (int) $transactions
+                ->where('type', 'income')
+                ->sum('amount'),
         ]);
     }
 
@@ -90,20 +94,11 @@ class TransactionController extends Controller
             $query->where('type', $filters['type']);
         }
 
-        if ($filters['from'] !== null) {
-            $query->whereDate('date', '>=', $filters['from']);
+        if ($filters['date'] !== null) {
+            $query->whereDate('date', $filters['date']);
         }
 
-        if ($filters['to'] !== null) {
-            $query->whereDate('date', '<=', $filters['to']);
-        }
-
-        match ($filters['sort']) {
-            'terlama' => $query->orderBy('date')->orderBy('created_at'),
-            'nominal_terbesar' => $query->orderByDesc('amount')->orderByDesc('date'),
-            'nominal_terkecil' => $query->orderBy('amount')->orderByDesc('date'),
-            default => $query->orderByDesc('date')->orderByDesc('created_at'),
-        };
+        $query->orderByDesc('date')->orderByDesc('created_at');
 
         return $query->get(['id', 'name', 'amount', 'date', 'type', 'expense_type', 'is_routine', 'created_at']);
     }
@@ -111,22 +106,17 @@ class TransactionController extends Controller
     /**
      * Baca filter dari URL. Nilai yang tidak dikenal diabaikan.
      *
-     * @return array{q: string, type: string|null, from: string|null, to: string|null, sort: string}
+     * @return array{q: string, type: string|null, date: string|null}
      */
     private function filters(Request $request): array
     {
         $q = trim((string) $request->query('q', ''));
         $type = $request->query('type');
-        $from = $this->date($request->query('from'));
-        $to = $this->date($request->query('to'));
-        $sort = $request->query('sort');
 
         return [
             'q' => mb_substr($q, 0, 120),
             'type' => in_array($type, ['income', 'expense'], true) ? $type : null,
-            'from' => $from,
-            'to' => $to,
-            'sort' => in_array($sort, ['terbaru', 'terlama', 'nominal_terbesar', 'nominal_terkecil'], true) ? $sort : 'terbaru',
+            'date' => $this->date($request->query('date')),
         ];
     }
 
@@ -185,7 +175,7 @@ class TransactionController extends Controller
         $isExpense = $validated['type'] === 'expense';
 
         $validated['expense_type'] = $isExpense ? $validated['expense_type'] : null;
-        $validated['is_routine'] = $isExpense && (bool) ($validated['is_routine'] ?? false);
+        $validated['is_routine'] = (bool) ($validated['is_routine'] ?? false);
 
         return $validated;
     }

@@ -110,7 +110,7 @@ class AiActionRunner
             ...$validated,
             'kind' => 'transaction',
             'expense_type' => $isExpense ? ($validated['expense_type'] ?? 'harian') : null,
-            'is_routine' => $isExpense && (bool) ($validated['is_routine'] ?? false),
+            'is_routine' => (bool) ($validated['is_routine'] ?? false),
         ];
     }
 

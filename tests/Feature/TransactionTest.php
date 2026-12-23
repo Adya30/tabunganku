@@ -140,25 +140,21 @@ test('transactions can be searched, filtered and sorted', function () {
             ->has('transactions', 1)
             ->where('transactions.0.name', 'Gaji'));
 
-    $this->get(route('transactions.index', ['from' => '2026-02-01', 'to' => '2026-02-28']))
+    $this->get(route('transactions.index', ['date' => '2026-02-10']))
         ->assertInertia(fn ($page) => $page
-            ->has('transactions', 2)
-            ->where('transactions.0.name', 'Makan malam'));
+            ->has('transactions', 1)
+            ->where('transactions.0.name', 'Makan malam')
+            ->where('filters.date', '2026-02-10'));
 
-    $this->get(route('transactions.index', ['sort' => 'nominal_terbesar']))
-        ->assertInertia(fn ($page) => $page
-            ->where('transactions.0.name', 'Gaji')
-            ->where('transactions.2.name', 'Makan siang'));
-
-    $this->get(route('transactions.index', ['sort' => 'nominal_terkecil']))
-        ->assertInertia(fn ($page) => $page
-            ->where('transactions.0.name', 'Makan siang'));
-
-    $this->get(route('transactions.index', ['type' => 'aneh', 'sort' => 'acak']))
+    $this->get(route('transactions.index', ['date' => 'bukan-tanggal']))
         ->assertInertia(fn ($page) => $page
             ->has('transactions', 3)
-            ->where('filters.type', null)
-            ->where('filters.sort', 'terbaru'));
+            ->where('filters.date', null));
+
+    $this->get(route('transactions.index', ['type' => 'aneh']))
+        ->assertInertia(fn ($page) => $page
+            ->has('transactions', 3)
+            ->where('filters.type', null));
 
     $this->get(route('transactions.index', ['q' => '%']))
         ->assertInertia(fn ($page) => $page->has('transactions', 0));

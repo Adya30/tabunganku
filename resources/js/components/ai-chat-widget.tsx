@@ -208,8 +208,10 @@ export default function AiChatWidget() {
             return;
         }
 
+        const limit = Math.round(window.innerHeight * 0.4);
+
         element.style.height = 'auto';
-        element.style.height = `${Math.min(element.scrollHeight, 132)}px`;
+        element.style.height = `${Math.min(element.scrollHeight, limit)}px`;
     }, [input, open]);
 
     useEffect(() => {
@@ -608,7 +610,7 @@ export default function AiChatWidget() {
 
                         <div
                             ref={scrollRef}
-                            className="flex-1 space-y-3 overflow-y-auto bg-[#f7faff] px-4 py-4"
+                            className="no-scrollbar flex-1 space-y-3 overflow-y-auto bg-[#f7faff] px-4 py-4"
                             aria-live="polite"
                         >
                             {messages.length === 0 ? (
@@ -893,7 +895,7 @@ export default function AiChatWidget() {
                                         : 'Tanya soal keuanganmu...'
                                 }
                                 aria-label="Pertanyaan untuk asisten AI"
-                                className="max-h-[132px] min-h-10 min-w-0 flex-1 resize-none overflow-y-auto rounded-xl border border-slate-200 px-3 py-2.5 text-sm leading-5 text-navy-900 transition outline-none placeholder:text-slate-400 focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
+                                className="no-scrollbar max-h-[40vh] min-h-10 min-w-0 flex-1 resize-none overflow-y-auto rounded-xl border border-slate-200 px-3 py-2.5 text-sm leading-5 text-navy-900 transition outline-none placeholder:text-slate-400 focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
                             />
                             <button
                                 type="submit"

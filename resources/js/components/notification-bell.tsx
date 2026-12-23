@@ -1,26 +1,31 @@
+import { usePage } from '@inertiajs/react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { formatDate, formatRupiah } from '@/lib/format';
+import {
+    disablePush,
+    enablePush,
+    readPushState,
+    type PushState,
+} from '@/lib/push';
 import type { AppNotification } from '@/types/finance';
 
-const READ_KEY = 'tabunganku:notifications-read';
+const READ_IDS_KEY = 'tabunganku:notifications-read-ids';
 const DISMISSED_KEY = 'tabunganku:notifications-dismissed';
+const RESET_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 type NotificationBellProps = {
     notifications: AppNotification[];
 };
 
-function readTimestamp(): number {
-    try {
-        return Number(localStorage.getItem(READ_KEY) ?? 0);
-    } catch {
-        return 0;
-    }
-}
+type StoredIds = {
+    ids: string[];
+    updatedAt: number;
+};
 
-function readDismissed(): string[] {
+function readStoredIds(key: string): string[] {
     try {
-        const raw = localStorage.getItem(DISMISSED_KEY);
+        const raw = localStorage.getItem(key);
 
         if (!raw) {
             return [];
@@ -28,12 +33,60 @@ function readDismissed(): string[] {
 
         const parsed: unknown = JSON.parse(raw);
 
-        return Array.isArray(parsed)
-            ? parsed.filter((item): item is string => typeof item === 'string')
-            : [];
+        if (Array.isArray(parsed)) {
+            return parsed.filter(
+                (item): item is string => typeof item === 'string',
+            );
+        }
+
+        if (!parsed || typeof parsed !== 'object') {
+            return [];
+        }
+
+        const stored = parsed as Partial<StoredIds>;
+        const updatedAt = Number(stored.updatedAt ?? 0);
+
+        if (
+            !Array.isArray(stored.ids) ||
+            !Number.isFinite(updatedAt) ||
+            Date.now() - updatedAt > RESET_TTL_MS
+        ) {
+            localStorage.removeItem(key);
+
+            return [];
+        }
+
+        return stored.ids.filter(
+            (item): item is string => typeof item === 'string',
+        );
     } catch {
         return [];
     }
+}
+
+function writeStoredIds(key: string, ids: string[]) {
+    try {
+        const value: StoredIds = {
+            ids: ids.slice(-300),
+            updatedAt: Date.now(),
+        };
+
+        localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+        return;
+    }
+}
+
+function readIds(): string[] {
+    return readStoredIds(READ_IDS_KEY);
+}
+
+function saveReadIds(ids: string[]) {
+    writeStoredIds(READ_IDS_KEY, ids);
+}
+
+function readDismissed(): string[] {
+    return readStoredIds(DISMISSED_KEY);
 }
 
 function calendarTitle(daysLeft: number | null): string {
@@ -52,9 +105,39 @@ export default function NotificationBell({
     notifications,
 }: NotificationBellProps) {
     const [open, setOpen] = useState(false);
-    const [readAt, setReadAt] = useState<number>(readTimestamp);
+    const [read, setRead] = useState<string[]>(readIds);
     const [dismissed, setDismissed] = useState<string[]>(readDismissed);
+    const [push, setPush] = useState<PushState>('off');
+    const [pushBusy, setPushBusy] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
+    const pushKey = usePage().props.push?.publicKey ?? null;
+
+    useEffect(() => {
+        void readPushState().then(setPush);
+    }, []);
+
+    async function togglePush() {
+        if (!pushKey || pushBusy) {
+            return;
+        }
+
+        setPushBusy(true);
+
+        try {
+            if (push === 'on') {
+                await disablePush();
+                setPush('off');
+
+                return;
+            }
+
+            setPush(await enablePush(pushKey));
+        } catch {
+            setPush('off');
+        } finally {
+            setPushBusy(false);
+        }
+    }
 
     useEffect(() => {
         if (!open) {
@@ -89,7 +172,7 @@ export default function NotificationBell({
         (item) => !dismissed.includes(item.id),
     );
     const unread = visibleNotifications.filter(
-        (item) => new Date(item.created_at).getTime() > readAt,
+        (item) => !read.includes(item.id),
     ).length;
 
     function dismissNotification(id: string) {
@@ -99,12 +182,7 @@ export default function NotificationBell({
 
         const next = [...dismissed, id].slice(-200);
         setDismissed(next);
-
-        try {
-            localStorage.setItem(DISMISSED_KEY, JSON.stringify(next));
-        } catch {
-            return;
-        }
+        writeStoredIds(DISMISSED_KEY, next);
     }
 
     function toggleOpen() {
@@ -114,15 +192,15 @@ export default function NotificationBell({
             return;
         }
 
-        const now = Date.now();
         setOpen(true);
-        setReadAt(now);
 
-        try {
-            localStorage.setItem(READ_KEY, String(now));
-        } catch {
-            return;
-        }
+        const next = [
+            ...read,
+            ...visibleNotifications.map((item) => item.id),
+        ].filter((id, index, all) => all.indexOf(id) === index);
+
+        setRead(next);
+        saveReadIds(next);
     }
 
     return (
@@ -219,14 +297,27 @@ export default function NotificationBell({
                                                 />
                                             </span>
                                             <div className="min-w-0 flex-1">
-                                                <p className="text-sm font-medium text-navy-900">
-                                                    {calendar
-                                                        ? calendarTitle(
-                                                              daysLeft,
-                                                          )
-                                                        : income
-                                                          ? 'Pemasukan masuk'
-                                                          : 'Pengeluaran dicatat'}
+                                                <p className="flex items-center gap-1.5 text-sm font-medium text-navy-900">
+                                                    <span className="truncate">
+                                                        {calendar
+                                                            ? calendarTitle(
+                                                                  daysLeft,
+                                                              )
+                                                            : item.is_routine
+                                                              ? income
+                                                                  ? 'Pemasukan rutin diterima'
+                                                                  : 'Pengeluaran rutin dicatat'
+                                                              : income
+                                                                ? 'Pemasukan masuk'
+                                                                : 'Pengeluaran dicatat'}
+                                                    </span>
+                                                    {read.includes(item.id) ? (
+                                                        <i
+                                                            className="fa-solid fa-check text-[10px] text-emerald-600"
+                                                            title="Sudah dibaca"
+                                                            aria-label="Sudah dibaca"
+                                                        />
+                                                    ) : null}
                                                 </p>
                                                 <p className="truncate text-xs text-slate-500">
                                                     {item.name}
@@ -262,6 +353,39 @@ export default function NotificationBell({
                                 })}
                             </ul>
                         )}
+
+                        <div className="border-t border-brand-100 px-4 py-3">
+                            {push === 'unsupported' ? (
+                                <p className="text-xs leading-relaxed text-slate-500">
+                                    Perangkat ini belum mendukung notifikasi
+                                    browser.
+                                </p>
+                            ) : push === 'blocked' ? (
+                                <p className="text-xs leading-relaxed text-slate-500">
+                                    Izin notifikasi diblokir. Buka pengaturan
+                                    situs di browser untuk mengizinkan.
+                                </p>
+                            ) : (
+                                <button
+                                    type="button"
+                                    onClick={() => void togglePush()}
+                                    disabled={pushBusy || !pushKey}
+                                    className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-navy-900 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                    <i
+                                        className={`fa-solid ${
+                                            push === 'on'
+                                                ? 'fa-bell-slash'
+                                                : 'fa-bell'
+                                        }`}
+                                        aria-hidden="true"
+                                    />
+                                    {push === 'on'
+                                        ? 'Matikan notifikasi perangkat'
+                                        : 'Aktifkan notifikasi di perangkat ini'}
+                                </button>
+                            )}
+                        </div>
                     </motion.div>
                 ) : null}
             </AnimatePresence>

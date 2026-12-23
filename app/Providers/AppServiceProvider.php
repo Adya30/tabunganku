@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\CalendarNote;
 use App\Models\Transaction;
 use App\Observers\FinanceBroadcastObserver;
+use App\Observers\PushNotificationObserver;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -55,6 +56,9 @@ class AppServiceProvider extends ServiceProvider
 
         Transaction::observe(FinanceBroadcastObserver::class);
         CalendarNote::observe(FinanceBroadcastObserver::class);
+
+        Transaction::observe(PushNotificationObserver::class);
+        CalendarNote::observe(PushNotificationObserver::class);
     }
 
     protected function configureDefaults(): void
