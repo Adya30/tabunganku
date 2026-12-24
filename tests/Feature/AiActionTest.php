@@ -93,6 +93,87 @@ test('ai can delete a transaction and restore the last deleted one', function ()
     $this->assertNotSoftDeleted('transactions', ['id' => $transaction->id]);
 });
 
+test('ai can create, update and delete savings', function () {
+    $user = User::factory()->create();
+    $saving = $user->savings()->create([
+        'name' => 'Dana darurat',
+        'amount' => 100000,
+    ]);
+
+    $this->actingAs($user)
+        ->postJson(route('ai-chat.actions'), [
+            'actions' => [
+                ['kind' => 'saving', 'name' => 'Liburan', 'amount' => 50000],
+            ],
+        ])
+        ->assertOk()
+        ->assertJsonPath('saved.0', 'Tabungan Liburan Rp 50.000');
+
+    $this->assertDatabaseHas('savings', [
+        'user_id' => $user->id,
+        'name' => 'Liburan',
+        'amount' => 50000,
+    ]);
+
+    $this->actingAs($user)
+        ->postJson(route('ai-chat.actions'), [
+            'actions' => [
+                ['kind' => 'update_saving', 'id' => $saving->id, 'name' => 'Dana darurat keluarga', 'amount' => 150000],
+            ],
+        ])
+        ->assertOk()
+        ->assertJsonPath('saved.0', 'Ubah tabungan Dana darurat keluarga Rp 150.000');
+
+    $this->assertDatabaseHas('savings', [
+        'id' => $saving->id,
+        'name' => 'Dana darurat keluarga',
+        'amount' => 150000,
+    ]);
+
+    $this->actingAs($user)
+        ->postJson(route('ai-chat.actions'), [
+            'actions' => [
+                ['kind' => 'delete_saving', 'id' => $saving->id],
+            ],
+        ])
+        ->assertOk()
+        ->assertJsonPath('saved.0', 'Hapus tabungan Dana darurat keluarga Rp 150.000');
+
+    $this->assertSoftDeleted('savings', ['id' => $saving->id]);
+});
+
+test('ai cannot update or delete a saving of another user', function () {
+    $owner = User::factory()->create();
+    $other = User::factory()->create();
+    $saving = $owner->savings()->create([
+        'name' => 'Dana darurat',
+        'amount' => 100000,
+    ]);
+
+    $this->actingAs($other)
+        ->postJson(route('ai-chat.actions'), [
+            'actions' => [
+                ['kind' => 'update_saving', 'id' => $saving->id, 'name' => 'Dicuri', 'amount' => 1],
+            ],
+        ])
+        ->assertStatus(422);
+
+    $this->actingAs($other)
+        ->postJson(route('ai-chat.actions'), [
+            'actions' => [
+                ['kind' => 'delete_saving', 'id' => $saving->id],
+            ],
+        ])
+        ->assertStatus(422);
+
+    $this->assertDatabaseHas('savings', [
+        'id' => $saving->id,
+        'name' => 'Dana darurat',
+        'amount' => 100000,
+    ]);
+    $this->assertNotSoftDeleted('savings', ['id' => $saving->id]);
+});
+
 test('ai cannot delete a transaction of another user', function () {
     $owner = User::factory()->create();
     $other = User::factory()->create();

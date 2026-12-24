@@ -37,6 +37,18 @@ type AiAction =
           amount: number;
       }
     | {
+          kind: 'update_saving';
+          id: string;
+          name: string;
+          amount: number;
+      }
+    | {
+          kind: 'delete_saving';
+          id: string;
+          name: string;
+          amount: number;
+      }
+    | {
           kind: 'delete_transaction';
           id: string;
           name: string;
@@ -78,6 +90,8 @@ function parseActions(value: unknown): AiAction[] | undefined {
             (item.kind === 'transaction' ||
                 item.kind === 'note' ||
                 item.kind === 'saving' ||
+                item.kind === 'update_saving' ||
+                item.kind === 'delete_saving' ||
                 item.kind === 'delete_transaction' ||
                 item.kind === 'restore_transaction'),
     );
@@ -157,6 +171,18 @@ function actionLabel(action: AiAction): string {
         return `Tabungan: ${action.name || 'Data'} · Rp ${amount}`;
     }
 
+    if (action.kind === 'update_saving') {
+        const amount = new Intl.NumberFormat('id-ID').format(action.amount);
+
+        return `Ubah tabungan: ${action.name || 'Data'} · Rp ${amount}`;
+    }
+
+    if (action.kind === 'delete_saving') {
+        const amount = new Intl.NumberFormat('id-ID').format(action.amount);
+
+        return `Hapus tabungan: ${action.name || 'Data'} · Rp ${amount}`;
+    }
+
     if (action.kind === 'restore_transaction') {
         return 'Kembalikan data yang terakhir dihapus';
     }
@@ -184,7 +210,14 @@ function actionIcon(action: AiAction): string {
         return 'fa-piggy-bank text-brand-600';
     }
 
-    if (action.kind === 'delete_transaction') {
+    if (action.kind === 'update_saving') {
+        return 'fa-pen text-brand-600';
+    }
+
+    if (
+        action.kind === 'delete_transaction' ||
+        action.kind === 'delete_saving'
+    ) {
         return 'fa-trash-can text-red-500';
     }
 
@@ -669,7 +702,9 @@ export default function AiChatWidget() {
                                         ? pendingActions.some(
                                               (action) =>
                                                   action.kind ===
-                                                  'delete_transaction',
+                                                      'delete_transaction' ||
+                                                  action.kind ===
+                                                      'delete_saving',
                                           )
                                             ? 'Hapus data ini?'
                                             : pendingActions.some(
@@ -684,7 +719,9 @@ export default function AiChatWidget() {
                                         ? pendingActions.some(
                                               (action) =>
                                                   action.kind ===
-                                                  'delete_transaction',
+                                                      'delete_transaction' ||
+                                                  action.kind ===
+                                                      'delete_saving',
                                           )
                                             ? 'Hapus'
                                             : pendingActions.some(

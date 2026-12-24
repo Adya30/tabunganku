@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Saving;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Http\Client\Response;
@@ -124,6 +125,36 @@ class AiFinancialAdvisor
             [
                 'type' => 'function',
                 'function' => [
+                    'name' => 'ubah_tabungan',
+                    'description' => 'Usulkan perubahan nama atau nominal satu tabungan milik pengguna. Data baru berubah setelah pengguna menekan tombol simpan.',
+                    'parameters' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'id' => ['type' => 'string', 'description' => 'ID tabungan dari daftar "Tabungan pengguna". Jangan mengarang ID.'],
+                            'name' => ['type' => 'string', 'description' => 'Nama tabungan yang baru. Kosongkan jika tidak diubah.'],
+                            'amount' => ['type' => 'integer', 'description' => 'Nominal rupiah baru tanpa titik. Kosongkan jika tidak diubah.'],
+                        ],
+                        'required' => ['id'],
+                    ],
+                ],
+            ],
+            [
+                'type' => 'function',
+                'function' => [
+                    'name' => 'hapus_tabungan',
+                    'description' => 'Usulkan penghapusan satu tabungan milik pengguna. Data baru terhapus setelah pengguna menekan tombol hapus.',
+                    'parameters' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'id' => ['type' => 'string', 'description' => 'ID tabungan dari daftar "Tabungan pengguna". Jangan mengarang ID.'],
+                        ],
+                        'required' => ['id'],
+                    ],
+                ],
+            ],
+            [
+                'type' => 'function',
+                'function' => [
                     'name' => 'catat_catatan',
                     'description' => 'Usulkan penambahan catatan pada kalender tanggal tertentu. Data belum disimpan sampai pengguna menekan tombol simpan.',
                     'parameters' => [
@@ -228,6 +259,41 @@ class AiFinancialAdvisor
             ];
         }
 
+        if ($name === 'ubah_tabungan') {
+            $id = trim((string) ($arguments['id'] ?? ''));
+            $saving = $id === '' ? null : $user->savings()->whereKey($id)->first();
+
+            if (! $saving) {
+                return null;
+            }
+
+            $hasName = isset($arguments['name']) && trim((string) $arguments['name']) !== '';
+            $hasAmount = isset($arguments['amount']) && (int) $arguments['amount'] > 0;
+
+            return [
+                'kind' => 'update_saving',
+                'id' => $saving->id,
+                'name' => $hasName ? trim((string) $arguments['name']) : $saving->name,
+                'amount' => $hasAmount ? (int) $arguments['amount'] : $saving->amount,
+            ];
+        }
+
+        if ($name === 'hapus_tabungan') {
+            $id = trim((string) ($arguments['id'] ?? ''));
+            $saving = $id === '' ? null : $user->savings()->whereKey($id)->first();
+
+            if (! $saving) {
+                return null;
+            }
+
+            return [
+                'kind' => 'delete_saving',
+                'id' => $saving->id,
+                'name' => $saving->name,
+                'amount' => (int) $saving->amount,
+            ];
+        }
+
         return null;
     }
 
@@ -242,7 +308,7 @@ class AiFinancialAdvisor
             return 'Saya siap mengembalikan data yang terakhir dihapus. Periksa dulu, lalu tekan Kembalikan.';
         }
 
-        if (array_diff($kinds, ['delete_transaction']) === []) {
+        if (array_diff($kinds, ['delete_transaction', 'delete_saving']) === []) {
             return 'Saya siap menghapus '.count($actions).' data. Periksa dulu, lalu tekan Hapus.';
         }
 
@@ -259,8 +325,9 @@ class AiFinancialAdvisor
             'Jika data kurang, minta info tambahan. Jangan beri janji keuntungan investasi.',
             '',
             'ATURAN MENCATAT DATA',
-            'Pakai fungsi catat_transaksi untuk pemasukan atau pengeluaran, catat_tabungan untuk tabungan, dan catat_catatan untuk catatan kalender.',
+            'Pakai fungsi catat_transaksi untuk pemasukan atau pengeluaran, catat_tabungan untuk menambah tabungan, ubah_tabungan untuk mengubah tabungan, hapus_tabungan untuk menghapus tabungan, dan catat_catatan untuk catatan kalender.',
             'Panggil fungsi hanya jika pengguna jelas meminta pencatatan dan nama serta nominal sudah pasti.',
+            'Untuk ubah_tabungan dan hapus_tabungan, ambil id dari daftar Tabungan pengguna. Jangan mengarang id. Jika tabungan yang dimaksud belum jelas, sebut beberapa kandidat lalu tanya mana yang dimaksud.',
             'Jika nominal atau tanggal tidak jelas, tanya dulu. Jangan menebak angka.',
             'Ubah tanggal relatif (hari ini, kemarin, besok) ke format YYYY-MM-DD.',
             'Catatan kalender hanya boleh di tahun '.now()->year.'. Untuk catatan di luar tahun ini, beri tahu pengguna bahwa kalender hanya menampilkan tahun '.now()->year.'.',
@@ -268,6 +335,7 @@ class AiFinancialAdvisor
             '',
             'ATURAN MENGHAPUS DAN MENGEMBALIKAN DATA',
             'Pakai hapus_transaksi untuk menghapus satu pemasukan atau pengeluaran. Ambil id dari daftar Transaksi terakhir, jangan mengarang id.',
+            'Pakai hapus_tabungan untuk menghapus satu tabungan. Ambil id dari daftar Tabungan pengguna, jangan mengarang id.',
             'Jika transaksi yang mau dihapus belum jelas, sebut beberapa kandidat dengan tanggal dan nominal, lalu tanya mana yang dihapus.',
             'Pakai kembalikan_transaksi jika pengguna minta membatalkan atau mengembalikan data yang baru saja dihapus.',
             '',
@@ -310,6 +378,17 @@ class AiFinancialAdvisor
                 $transaction->is_routine ? ', rutin' : '',
             ));
 
+        $savings = $user->savings()
+            ->orderByDesc('created_at')
+            ->limit(20)
+            ->get(['id', 'name', 'amount'])
+            ->map(fn (Saving $saving): string => sprintf(
+                '- id %s | %s: Rp %s',
+                $saving->id,
+                $saving->name,
+                number_format($saving->amount, 0, ',', '.'),
+            ));
+
         return implode("\n", [
             'DATA KEUANGAN PENGGUNA',
             'Ringkasan hari ini: '.$today,
@@ -320,6 +399,9 @@ class AiFinancialAdvisor
             '',
             'Transaksi terakhir:',
             ...($recent->isEmpty() ? ['- Belum ada transaksi.'] : $recent->all()),
+            '',
+            'Tabungan pengguna:',
+            ...($savings->isEmpty() ? ['- Belum ada tabungan.'] : $savings->all()),
         ]);
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Saving;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -84,6 +85,31 @@ class AiActionRunner
             ];
         }
 
+        if ($kind === 'update_saving') {
+            return [
+                ...Validator::make($action, [
+                    'id' => ['required', 'string'],
+                    'name' => ['required', 'string', 'max:120'],
+                    'amount' => ['required', 'integer', 'min:1', 'max:999999999999'],
+                ], [
+                    'name.required' => 'Nama tabungan wajib diisi.',
+                    'name.max' => 'Nama tabungan terlalu panjang.',
+                    'amount.required' => 'Nominal tabungan wajib diisi.',
+                    'amount.integer' => 'Nominal tabungan harus berupa angka.',
+                    'amount.min' => 'Nominal tabungan harus lebih dari 0.',
+                    'amount.max' => 'Nominal tabungan terlalu besar.',
+                ])->validate(),
+                'kind' => 'update_saving',
+            ];
+        }
+
+        if ($kind === 'delete_saving') {
+            return [
+                'kind' => 'delete_saving',
+                'id' => trim((string) ($action['id'] ?? '')),
+            ];
+        }
+
         if ($kind === 'delete_transaction') {
             return [
                 'kind' => 'delete_transaction',
@@ -136,6 +162,26 @@ class AiActionRunner
      */
     private function create(User $user, array $action): string
     {
+        if ($action['kind'] === 'update_saving') {
+            $saving = $this->findSaving($user, (string) $action['id']);
+
+            $saving->update([
+                'name' => $action['name'],
+                'amount' => (int) $action['amount'],
+            ]);
+
+            return 'Ubah tabungan '.$saving->name.' Rp '.number_format($saving->amount, 0, ',', '.');
+        }
+
+        if ($action['kind'] === 'delete_saving') {
+            $saving = $this->findSaving($user, (string) $action['id']);
+
+            $label = $saving->name.' Rp '.number_format($saving->amount, 0, ',', '.');
+            $saving->delete();
+
+            return 'Hapus tabungan '.$label;
+        }
+
         if ($action['kind'] === 'delete_transaction') {
             $transaction = $action['id'] === ''
                 ? null
@@ -167,15 +213,13 @@ class AiActionRunner
             return 'Kembalikan '.$this->label($transaction);
         }
 
-        $date = $this->formatDate((string) $action['date']);
-
         if ($action['kind'] === 'note') {
             $user->calendarNotes()->create([
                 'title' => $action['title'],
                 'date' => $action['date'],
             ]);
 
-            return 'Catatan "'.$action['title'].'" tanggal '.$date;
+            return 'Catatan "'.$action['title'].'" tanggal '.$this->formatDate((string) $action['date']);
         }
 
         if ($action['kind'] === 'saving') {
@@ -198,7 +242,20 @@ class AiActionRunner
 
         return ($action['type'] === 'income' ? 'Pemasukan ' : 'Pengeluaran ')
             .$action['name'].' Rp '.number_format((int) $action['amount'], 0, ',', '.')
-            .' tanggal '.$date;
+            .' tanggal '.$this->formatDate((string) $action['date']);
+    }
+
+    private function findSaving(User $user, string $id): Saving
+    {
+        $saving = $id === '' ? null : $user->savings()->whereKey($id)->first();
+
+        if (! $saving) {
+            throw ValidationException::withMessages([
+                'actions' => 'Tabungan tidak ditemukan atau sudah dihapus.',
+            ]);
+        }
+
+        return $saving;
     }
 
     private function label(Transaction $transaction): string
