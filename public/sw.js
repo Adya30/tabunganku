@@ -28,7 +28,9 @@ self.addEventListener('push', function (event) {
 
 self.addEventListener('notificationclick', function (event) {
     event.notification.close();
-    const url = (event.notification.data && event.notification.data.url) || '/dashboard';
+    const url =
+        (event.notification.data && event.notification.data.url) ||
+        '/dashboard';
 
     event.waitUntil(
         self.clients

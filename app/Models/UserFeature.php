@@ -11,6 +11,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['user_id', 'feature'])]
 class UserFeature extends Model
 {
+    public $incrementing = false;
+
+    protected $keyType = 'string';
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

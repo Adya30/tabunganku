@@ -1,13 +1,10 @@
 import { Head, Link } from '@inertiajs/react';
 import { motion } from 'framer-motion';
-import {
-    index as transactionsIndex,
-} from '@/actions/App/Http/Controllers/TransactionController';
+import { index as transactionsIndex } from '@/actions/App/Http/Controllers/TransactionController';
 import SummaryCards from '@/components/summary-cards';
 import TransactionList from '@/components/transaction-list';
-import { index as savingsIndex } from '@/actions/App/Http/Controllers/SavingController';
 import AppLayout from '@/layouts/app-layout';
-import { fadeUp, staggerContainer, staggerItem } from '@/lib/motion';
+import { fadeUp } from '@/lib/motion';
 import type { Summary, Transaction } from '@/types/finance';
 
 type Saving = {
@@ -57,10 +54,7 @@ export default function Dashboard({
                             currency: 'IDR',
                             maximumFractionDigits: 0,
                         }).format(
-                            savings.reduce(
-                                (sum, item) => sum + item.amount,
-                                0,
-                            ),
+                            savings.reduce((sum, item) => sum + item.amount, 0),
                         )}
                     </p>
                 </motion.section>

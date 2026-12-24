@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Controllers\Admin\RbacController;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -20,7 +21,14 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $request->user() ? array_merge(
+                    $request->user()->toArray(),
+                    [
+                        'features' => $request->user()->is_admin
+                            ? array_keys(RbacController::FEATURES)
+                            : $request->user()->features()->pluck('feature')->all(),
+                    ],
+                ) : null,
             ],
             'flash' => [
                 'status' => fn (): ?string => $request->session()->get('status'),

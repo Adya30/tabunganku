@@ -38,10 +38,15 @@ export default function AdminRbac({ features, users }: RbacProps) {
             return;
         }
 
-        router.post(storeAccess.url(feature), { user_id: userId }, {
-            preserveScroll: true,
-            onSuccess: () => setSelected((current) => ({ ...current, [feature]: '' })),
-        });
+        router.post(
+            storeAccess.url(feature),
+            { user_id: userId },
+            {
+                preserveScroll: true,
+                onSuccess: () =>
+                    setSelected((current) => ({ ...current, [feature]: '' })),
+            },
+        );
     }
 
     function removeUser(feature: string, userId: string) {
@@ -92,10 +97,11 @@ export default function AdminRbac({ features, users }: RbacProps) {
                                             onChange={(e) =>
                                                 setSelected((current) => ({
                                                     ...current,
-                                                    [feature.slug]: e.target.value,
+                                                    [feature.slug]:
+                                                        e.target.value,
                                                 }))
                                             }
-                                            className="h-11 cursor-pointer appearance-none rounded-xl border border-brand-200 bg-white pl-4 pr-10 text-sm font-medium text-navy-900 shadow-sm transition hover:border-brand-300 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
+                                            className="h-11 cursor-pointer appearance-none rounded-xl border border-brand-200 bg-white pr-10 pl-4 text-sm font-medium text-navy-900 shadow-sm transition hover:border-brand-300 focus:border-brand-400 focus:ring-2 focus:ring-brand-100 focus:outline-none"
                                         >
                                             <option value="">
                                                 Pilih user...

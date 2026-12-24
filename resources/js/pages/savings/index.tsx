@@ -257,9 +257,7 @@ export default function SavingsIndex({ savings }: SavingsIndexProps) {
                                             </button>
                                             <button
                                                 type="button"
-                                                onClick={() =>
-                                                    remove(saving)
-                                                }
+                                                onClick={() => remove(saving)}
                                                 className="rounded-lg border border-red-200 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50"
                                             >
                                                 Hapus

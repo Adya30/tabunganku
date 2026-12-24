@@ -310,7 +310,6 @@ export default function TransactionsIndex({
                                         </p>
                                     ) : null}
                                 </div>
-
                             </div>
                         ) : null}
 

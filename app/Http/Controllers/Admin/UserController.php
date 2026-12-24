@@ -46,23 +46,10 @@ class UserController extends Controller
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
             'email_verified_at' => now(),
-            'is_admin' => (bool) $request->boolean('is_admin'),
+            'is_admin' => false,
         ]);
 
         return back()->with('status', 'User baru berhasil ditambahkan.');
-    }
-
-    public function update(Request $request, User $user): RedirectResponse
-    {
-        abort_if($user->getKey() === $request->user()->getKey(), 422, 'Tidak bisa mengubah akun sendiri.');
-
-        $validated = $request->validate([
-            'is_admin' => ['required', 'boolean'],
-        ]);
-
-        $user->update(['is_admin' => $validated['is_admin']]);
-
-        return back()->with('status', 'Status admin berhasil diperbarui.');
     }
 
     public function destroy(Request $request, User $user): RedirectResponse

@@ -4,7 +4,6 @@ import { type FormEvent, useState } from 'react';
 import {
     destroy as destroyUser,
     store as storeUser,
-    update as updateUser,
 } from '@/actions/App/Http/Controllers/Admin/UserController';
 import ConfirmModal from '@/components/confirm-modal';
 import { AlertIcon } from '@/components/icons';
@@ -26,14 +25,12 @@ type AdminUsersProps = {
 
 export default function AdminUsers({ users }: AdminUsersProps) {
     const { flash } = usePage().props;
-    const currentUserId = usePage().props.auth.user?.id ?? '';
     const [deleteTarget, setDeleteTarget] = useState<AdminUser | null>(null);
     const form = useForm({
         name: '',
         email: '',
         password: '',
         password_confirmation: '',
-        is_admin: false,
     });
 
     function submit(event: FormEvent<HTMLFormElement>) {
@@ -86,7 +83,9 @@ export default function AdminUsers({ users }: AdminUsersProps) {
                             name="name"
                             label="Nama"
                             value={form.data.name}
-                            onChange={(e) => form.setData('name', e.target.value)}
+                            onChange={(e) =>
+                                form.setData('name', e.target.value)
+                            }
                             error={form.errors.name}
                             required
                         />
@@ -96,7 +95,9 @@ export default function AdminUsers({ users }: AdminUsersProps) {
                             type="email"
                             label="Email"
                             value={form.data.email}
-                            onChange={(e) => form.setData('email', e.target.value)}
+                            onChange={(e) =>
+                                form.setData('email', e.target.value)
+                            }
                             error={form.errors.email}
                             required
                         />
@@ -106,7 +107,9 @@ export default function AdminUsers({ users }: AdminUsersProps) {
                             type="password"
                             label="Password"
                             value={form.data.password}
-                            onChange={(e) => form.setData('password', e.target.value)}
+                            onChange={(e) =>
+                                form.setData('password', e.target.value)
+                            }
                             error={form.errors.password}
                             required
                         />
@@ -117,22 +120,14 @@ export default function AdminUsers({ users }: AdminUsersProps) {
                             label="Konfirmasi password"
                             value={form.data.password_confirmation}
                             onChange={(e) =>
-                                form.setData('password_confirmation', e.target.value)
+                                form.setData(
+                                    'password_confirmation',
+                                    e.target.value,
+                                )
                             }
                             error={form.errors.password_confirmation}
                             required
                         />
-                        <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
-                            <input
-                                type="checkbox"
-                                checked={form.data.is_admin}
-                                onChange={(e) =>
-                                    form.setData('is_admin', e.target.checked)
-                                }
-                                className="h-4 w-4 cursor-pointer rounded border-slate-300 accent-brand-600"
-                            />
-                            Jadikan admin
-                        </label>
                         <button
                             type="submit"
                             disabled={form.processing}
@@ -163,30 +158,12 @@ export default function AdminUsers({ users }: AdminUsersProps) {
                                         </p>
                                     </div>
                                     <div className="flex gap-2">
-                                        {user.id !== currentUserId ? (
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    router.patch(
-                                                        updateUser.url(user.id),
-                                                        {
-                                                            is_admin:
-                                                                !user.is_admin,
-                                                        },
-                                                        { preserveScroll: true },
-                                                    )
-                                                }
-                                                className="rounded-lg border border-brand-200 px-3 py-1.5 text-sm text-brand-700 hover:bg-brand-50"
-                                            >
-                                                {user.is_admin
-                                                    ? 'Hapus admin'
-                                                    : 'Jadikan admin'}
-                                            </button>
-                                        ) : null}
                                         {!user.is_admin ? (
                                             <button
                                                 type="button"
-                                                onClick={() => setDeleteTarget(user)}
+                                                onClick={() =>
+                                                    setDeleteTarget(user)
+                                                }
                                                 className="rounded-lg border border-red-200 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50"
                                             >
                                                 Hapus

@@ -78,6 +78,9 @@ export default function AppLayout({ title, children }: AppLayoutProps) {
     const [logoutOpen, setLogoutOpen] = useState(false);
     const [loggingOut, setLoggingOut] = useState(false);
     const pathname = url.split('?')[0];
+    const allowedFeatures = new Set<string>(
+        (auth.user?.features as string[] | undefined) ?? [],
+    );
 
     useRealtimeFinance(auth.user?.id);
 
@@ -106,24 +109,42 @@ export default function AppLayout({ title, children }: AppLayoutProps) {
     }, [mobileOpen]);
 
     const menu = [
-        { label: 'Dashboard', href: dashboard.url(), icon: 'fa-chart-pie' },
+        {
+            label: 'Dashboard',
+            href: dashboard.url(),
+            icon: 'fa-chart-pie',
+            feature: 'dashboard',
+        },
         {
             label: 'Pencatatan',
             href: transactionsIndex.url(),
             icon: 'fa-pen-to-square',
+            feature: 'transactions',
         },
-        { label: 'Harian', href: daily.url(), icon: 'fa-calendar-day' },
+        {
+            label: 'Harian',
+            href: daily.url(),
+            icon: 'fa-calendar-day',
+            feature: 'daily',
+        },
         {
             label: 'Bulanan',
             href: monthly.url(),
             icon: 'fa-calendar-days',
+            feature: 'monthly',
         },
         {
             label: 'Transaksi Rutin',
             href: routine.url(),
             icon: 'fa-repeat',
+            feature: 'routine',
         },
-        { label: 'Tabungan', href: savingsIndex.url(), icon: 'fa-piggy-bank' },
+        {
+            label: 'Tabungan',
+            href: savingsIndex.url(),
+            icon: 'fa-piggy-bank',
+            feature: 'savings',
+        },
         { label: 'Profil', href: profileIndex.url(), icon: 'fa-user-gear' },
         ...(auth.user?.is_admin
             ? [
@@ -139,7 +160,12 @@ export default function AppLayout({ title, children }: AppLayoutProps) {
                   },
               ]
             : []),
-    ];
+    ].filter(
+        (item) =>
+            !item.feature ||
+            auth.user?.is_admin ||
+            allowedFeatures.has(item.feature),
+    );
 
     const initials = (auth.user?.name ?? '')
         .split(' ')

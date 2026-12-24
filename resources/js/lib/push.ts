@@ -76,7 +76,9 @@ export async function enablePush(publicKey: string): Promise<PushState> {
         existing ??
         (await registration.pushManager.subscribe({
             userVisibleOnly: true,
-            applicationServerKey: urlBase64ToUint8Array(publicKey) as BufferSource,
+            applicationServerKey: urlBase64ToUint8Array(
+                publicKey,
+            ) as BufferSource,
         }));
 
     const json = subscription.toJSON();
