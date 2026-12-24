@@ -4,6 +4,7 @@ import { type FormEvent, useState } from 'react';
 import {
     destroy as destroyUser,
     store as storeUser,
+    update as updateUser,
 } from '@/actions/App/Http/Controllers/Admin/UserController';
 import ConfirmModal from '@/components/confirm-modal';
 import { AlertIcon } from '@/components/icons';
@@ -25,6 +26,7 @@ type AdminUsersProps = {
 
 export default function AdminUsers({ users }: AdminUsersProps) {
     const { flash } = usePage().props;
+    const currentUserId = usePage().props.auth.user?.id ?? '';
     const [deleteTarget, setDeleteTarget] = useState<AdminUser | null>(null);
     const form = useForm({
         name: '',
@@ -160,13 +162,35 @@ export default function AdminUsers({ users }: AdminUsersProps) {
                                             {user.email}
                                         </p>
                                     </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => setDeleteTarget(user)}
-                                        className="rounded-lg border border-red-200 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50"
-                                    >
-                                        Hapus
-                                    </button>
+                                    <div className="flex gap-2">
+                                        {user.id !== currentUserId ? (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    router.patch(
+                                                        updateUser.url(user.id),
+                                                        {
+                                                            is_admin:
+                                                                !user.is_admin,
+                                                        },
+                                                        { preserveScroll: true },
+                                                    )
+                                                }
+                                                className="rounded-lg border border-brand-200 px-3 py-1.5 text-sm text-brand-700 hover:bg-brand-50"
+                                            >
+                                                {user.is_admin
+                                                    ? 'Hapus admin'
+                                                    : 'Jadikan admin'}
+                                            </button>
+                                        ) : null}
+                                        <button
+                                            type="button"
+                                            onClick={() => setDeleteTarget(user)}
+                                            className="rounded-lg border border-red-200 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50"
+                                        >
+                                            Hapus
+                                        </button>
+                                    </div>
                                 </div>
                             ))}
                         </div>
