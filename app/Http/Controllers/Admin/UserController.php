@@ -68,6 +68,7 @@ class UserController extends Controller
     public function destroy(Request $request, User $user): RedirectResponse
     {
         abort_if($user->getKey() === $request->user()->getKey(), 422, 'Tidak bisa menghapus akun sendiri.');
+        abort_if($user->is_admin, 422, 'Tidak bisa menghapus akun admin.');
 
         $user->delete();
 

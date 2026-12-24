@@ -183,13 +183,15 @@ export default function AdminUsers({ users }: AdminUsersProps) {
                                                     : 'Jadikan admin'}
                                             </button>
                                         ) : null}
-                                        <button
-                                            type="button"
-                                            onClick={() => setDeleteTarget(user)}
-                                            className="rounded-lg border border-red-200 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50"
-                                        >
-                                            Hapus
-                                        </button>
+                                        {!user.is_admin ? (
+                                            <button
+                                                type="button"
+                                                onClick={() => setDeleteTarget(user)}
+                                                className="rounded-lg border border-red-200 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50"
+                                            >
+                                                Hapus
+                                            </button>
+                                        ) : null}
                                     </div>
                                 </div>
                             ))}
