@@ -45,6 +45,23 @@ class AiActionRunner
 
         $kind = $action['kind'] ?? null;
 
+        if ($kind === 'saving') {
+            return [
+                ...Validator::make($action, [
+                    'name' => ['required', 'string', 'max:120'],
+                    'amount' => ['required', 'integer', 'min:1', 'max:999999999999'],
+                ], [
+                    'name.required' => 'Nama tabungan wajib diisi.',
+                    'name.max' => 'Nama tabungan terlalu panjang.',
+                    'amount.required' => 'Nominal tabungan wajib diisi.',
+                    'amount.integer' => 'Nominal tabungan harus berupa angka.',
+                    'amount.min' => 'Nominal tabungan harus lebih dari 0.',
+                    'amount.max' => 'Nominal tabungan terlalu besar.',
+                ])->validate(),
+                'kind' => 'saving',
+            ];
+        }
+
         if ($kind === 'note') {
             return [
                 ...Validator::make($action, [
@@ -159,6 +176,15 @@ class AiActionRunner
             ]);
 
             return 'Catatan "'.$action['title'].'" tanggal '.$date;
+        }
+
+        if ($action['kind'] === 'saving') {
+            $user->savings()->create([
+                'name' => $action['name'],
+                'amount' => (int) $action['amount'],
+            ]);
+
+            return 'Tabungan '.$action['name'].' Rp '.number_format((int) $action['amount'], 0, ',', '.');
         }
 
         $user->transactions()->create([

@@ -20,9 +20,15 @@ class DashboardController extends Controller
             ->limit(5)
             ->get(['id', 'name', 'amount', 'date', 'type', 'expense_type', 'is_routine', 'created_at']);
 
+        $savings = $request->user()
+            ->savings()
+            ->orderByDesc('created_at')
+            ->get(['id', 'name', 'amount', 'created_at']);
+
         return Inertia::render('dashboard', [
             'summary' => $this->summary->forUser($request->user()),
             'recentTransactions' => $recentTransactions,
+            'savings' => $savings,
         ]);
     }
 }

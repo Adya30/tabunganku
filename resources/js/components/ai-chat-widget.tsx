@@ -32,6 +32,11 @@ type AiAction =
           date: string;
       }
     | {
+          kind: 'saving';
+          name: string;
+          amount: number;
+      }
+    | {
           kind: 'delete_transaction';
           id: string;
           name: string;
@@ -72,6 +77,7 @@ function parseActions(value: unknown): AiAction[] | undefined {
             'kind' in item &&
             (item.kind === 'transaction' ||
                 item.kind === 'note' ||
+                item.kind === 'saving' ||
                 item.kind === 'delete_transaction' ||
                 item.kind === 'restore_transaction'),
     );
@@ -145,6 +151,12 @@ function actionLabel(action: AiAction): string {
         return `Catatan: ${action.title} · ${formatDate(action.date)}`;
     }
 
+    if (action.kind === 'saving') {
+        const amount = new Intl.NumberFormat('id-ID').format(action.amount);
+
+        return `Tabungan: ${action.name || 'Data'} · Rp ${amount}`;
+    }
+
     if (action.kind === 'restore_transaction') {
         return 'Kembalikan data yang terakhir dihapus';
     }
@@ -166,6 +178,10 @@ function actionLabel(action: AiAction): string {
 function actionIcon(action: AiAction): string {
     if (action.kind === 'note') {
         return 'fa-calendar-days text-amber-500';
+    }
+
+    if (action.kind === 'saving') {
+        return 'fa-piggy-bank text-brand-600';
     }
 
     if (action.kind === 'delete_transaction') {

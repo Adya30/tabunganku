@@ -109,6 +109,21 @@ class AiFinancialAdvisor
             [
                 'type' => 'function',
                 'function' => [
+                    'name' => 'catat_tabungan',
+                    'description' => 'Usulkan penambahan tabungan baru dengan nama dan nominal. Data belum disimpan sampai pengguna menekan tombol simpan.',
+                    'parameters' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'name' => ['type' => 'string', 'description' => 'Nama tabungan, misal "Dana darurat".'],
+                            'amount' => ['type' => 'integer', 'description' => 'Nominal rupiah tanpa titik, misal 100000.'],
+                        ],
+                        'required' => ['name', 'amount'],
+                    ],
+                ],
+            ],
+            [
+                'type' => 'function',
+                'function' => [
                     'name' => 'catat_catatan',
                     'description' => 'Usulkan penambahan catatan pada kalender tanggal tertentu. Data belum disimpan sampai pengguna menekan tombol simpan.',
                     'parameters' => [
@@ -205,6 +220,14 @@ class AiFinancialAdvisor
             ];
         }
 
+        if ($name === 'catat_tabungan') {
+            return [
+                'kind' => 'saving',
+                'name' => trim((string) ($arguments['name'] ?? '')),
+                'amount' => (int) ($arguments['amount'] ?? 0),
+            ];
+        }
+
         return null;
     }
 
@@ -236,7 +259,7 @@ class AiFinancialAdvisor
             'Jika data kurang, minta info tambahan. Jangan beri janji keuntungan investasi.',
             '',
             'ATURAN MENCATAT DATA',
-            'Pakai fungsi catat_transaksi untuk pemasukan atau pengeluaran, dan catat_catatan untuk catatan kalender.',
+            'Pakai fungsi catat_transaksi untuk pemasukan atau pengeluaran, catat_tabungan untuk tabungan, dan catat_catatan untuk catatan kalender.',
             'Panggil fungsi hanya jika pengguna jelas meminta pencatatan dan nama serta nominal sudah pasti.',
             'Jika nominal atau tanggal tidak jelas, tanya dulu. Jangan menebak angka.',
             'Ubah tanggal relatif (hari ini, kemarin, besok) ke format YYYY-MM-DD.',

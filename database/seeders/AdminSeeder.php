@@ -18,6 +18,7 @@ class AdminSeeder extends Seeder
             'name' => env('ADMIN_NAME', 'Admin'),
             'password' => Hash::make(env('ADMIN_PASSWORD', 'Admin12345!')),
             'email_verified_at' => now(),
+            'is_admin' => true,
         ])->save();
     }
 }

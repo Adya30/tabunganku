@@ -45,6 +45,13 @@ export default function Login() {
     const [fingerprintError, setFingerprintError] = useState<string | null>(
         null,
     );
+    const [cookieConsent, setCookieConsent] = useState<string | null>(() => {
+        try {
+            return localStorage.getItem('tabunganku:cookie-consent');
+        } catch {
+            return null;
+        }
+    });
     const cooldown = useCooldown();
     const isThrottled = errors.email?.toLowerCase().includes('terlalu banyak');
 
@@ -287,6 +294,53 @@ export default function Login() {
                     )}
                 </button>
             </AuthLayout>
+
+            {cookieConsent === null ? (
+                <div className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-lg backdrop-blur sm:px-6">
+                    <div className="mx-auto flex max-w-3xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <p className="text-sm text-slate-600">
+                            Situs ini menggunakan cookies untuk menjaga sesi dan
+                            preferensi Anda. Apakah Anda setuju?
+                        </p>
+                        <div className="flex gap-2">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    try {
+                                        localStorage.setItem(
+                                            'tabunganku:cookie-consent',
+                                            'accepted',
+                                        );
+                                    } catch {
+                                        // ignore
+                                    }
+                                    setCookieConsent('accepted');
+                                }}
+                                className="flex h-9 cursor-pointer items-center justify-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white transition hover:bg-brand-700"
+                            >
+                                Terima
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    try {
+                                        localStorage.setItem(
+                                            'tabunganku:cookie-consent',
+                                            'declined',
+                                        );
+                                    } catch {
+                                        // ignore
+                                    }
+                                    setCookieConsent('declined');
+                                }}
+                                className="flex h-9 cursor-pointer items-center justify-center rounded-lg border border-slate-200 px-4 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
+                            >
+                                Tolak
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            ) : null}
         </>
     );
 }

@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Admin\RbacController;
+use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AiActionController;
 use App\Http\Controllers\AiChatController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
@@ -12,6 +14,7 @@ use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PushSubscriptionController;
+use App\Http\Controllers\SavingController;
 use App\Http\Controllers\TransactionController;
 use Illuminate\Support\Facades\Route;
 
@@ -54,6 +57,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/transactions/daily', [TransactionController::class, 'daily'])->name('transactions.daily');
     Route::get('/transactions/monthly', [TransactionController::class, 'monthly'])->name('transactions.monthly');
     Route::get('/transactions/routine', [TransactionController::class, 'routine'])->name('transactions.routine');
+
+    Route::get('/savings', [SavingController::class, 'index'])->name('savings.index');
+    Route::post('/savings', [SavingController::class, 'store'])->name('savings.store');
+    Route::put('/savings/{saving}', [SavingController::class, 'update'])->name('savings.update');
+    Route::delete('/savings/{saving}', [SavingController::class, 'destroy'])->name('savings.destroy');
     Route::post('/transactions', [TransactionController::class, 'store'])->name('transactions.store');
     Route::put('/transactions/{transaction}', [TransactionController::class, 'update'])->name('transactions.update');
     Route::delete('/transactions/{transaction}', [TransactionController::class, 'destroy'])->name('transactions.destroy');
@@ -72,4 +80,15 @@ Route::middleware('auth')->group(function () {
     Route::post('/settings/fingerprint/options', [WebAuthnCredentialController::class, 'options'])->name('fingerprint.options');
     Route::post('/settings/fingerprint', [WebAuthnCredentialController::class, 'store'])->name('fingerprint.store');
     Route::delete('/settings/fingerprint/{credential}', [WebAuthnCredentialController::class, 'destroy'])->name('fingerprint.destroy');
+
+    Route::middleware('admin')->group(function () {
+
+        Route::get('/admin/users', [UserController::class, 'index'])->name('admin.users.index');
+        Route::post('/admin/users', [UserController::class, 'store'])->name('admin.users.store');
+        Route::delete('/admin/users/{user}', [UserController::class, 'destroy'])->name('admin.users.destroy');
+
+        Route::get('/admin/rbac', [RbacController::class, 'index'])->name('admin.rbac.index');
+        Route::post('/admin/rbac/{feature}/users', [RbacController::class, 'store'])->name('admin.rbac.store');
+        Route::delete('/admin/rbac/{feature}/users/{user}', [RbacController::class, 'destroy'])->name('admin.rbac.destroy');
+    });
 });

@@ -61,7 +61,6 @@ export default function SummaryCards({ summary }: SummaryCardsProps) {
                     <p className="mt-3 text-2xl font-semibold tracking-tight text-navy-900">
                         {card.value}
                     </p>
-                    <p className="mt-1 text-xs text-slate-500">{card.hint}</p>
                 </motion.div>
             ))}
 

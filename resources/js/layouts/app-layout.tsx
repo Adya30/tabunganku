@@ -9,7 +9,10 @@ import {
 } from 'react';
 import { destroy as logoutAction } from '@/actions/App/Http/Controllers/Auth/LogoutController';
 import { index as calendarIndex } from '@/actions/App/Http/Controllers/CalendarController';
+import { index as adminRbacIndex } from '@/actions/App/Http/Controllers/Admin/RbacController';
+import { index as adminUsersIndex } from '@/actions/App/Http/Controllers/Admin/UserController';
 import { index as profileIndex } from '@/actions/App/Http/Controllers/ProfileController';
+import { index as savingsIndex } from '@/actions/App/Http/Controllers/SavingController';
 import {
     daily,
     index as transactionsIndex,
@@ -120,7 +123,22 @@ export default function AppLayout({ title, children }: AppLayoutProps) {
             href: routine.url(),
             icon: 'fa-repeat',
         },
+        { label: 'Tabungan', href: savingsIndex.url(), icon: 'fa-piggy-bank' },
         { label: 'Profil', href: profileIndex.url(), icon: 'fa-user-gear' },
+        ...(auth.user?.is_admin
+            ? [
+                  {
+                      label: 'Kelola User',
+                      href: adminUsersIndex.url(),
+                      icon: 'fa-users-gear',
+                  },
+                  {
+                      label: 'Akses Fitur',
+                      href: adminRbacIndex.url(),
+                      icon: 'fa-key',
+                  },
+              ]
+            : []),
     ];
 
     const initials = (auth.user?.name ?? '')
