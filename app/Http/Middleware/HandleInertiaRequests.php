@@ -58,6 +58,23 @@ class HandleInertiaRequests extends Middleware
                         'created_at' => $note->created_at,
                     ]);
 
+                $activityNotifications = $user->activities()
+                    ->whereBetween('date', [now()->subDays(2)->toDateString(), now()->addDays(4)->toDateString()])
+                    ->orderBy('date')
+                    ->orderBy('start_time')
+                    ->get(['id', 'name', 'type', 'date', 'start_time', 'end_time', 'created_at'])
+                    ->map(fn ($activity) => [
+                        'id' => 'activity-'.$activity->id,
+                        'kind' => 'activity',
+                        'name' => $activity->name,
+                        'amount' => null,
+                        'date' => $activity->date->toDateString(),
+                        'days_left' => (int) now()->startOfDay()->diffInDays($activity->date->copy()->startOfDay()),
+                        'is_routine' => $activity->type === 'rutin',
+                        'time' => substr((string) $activity->start_time, 0, 5).' - '.substr((string) $activity->end_time, 0, 5),
+                        'created_at' => $activity->created_at,
+                    ]);
+
                 $transactionNotifications = $user->transactions()
                     ->whereDate('date', '>=', now()->subDays(2)->toDateString())
                     ->orderByDesc('created_at')
@@ -75,6 +92,7 @@ class HandleInertiaRequests extends Middleware
                     ]);
 
                 return $calendarNotifications
+                    ->concat($activityNotifications)
                     ->concat($transactionNotifications)
                     ->values()
                     ->all();

@@ -202,12 +202,18 @@ html.dark {
 
 .dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
 .dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]),
-.dark .divide-brand-100 > :not([hidden]) ~ :not([hidden]) {
+.dark .divide-brand-100 > :not([hidden]) ~ :not([hidden]),
+.dark .divide-y > :not([hidden]) ~ :not([hidden]),
+.dark .divide-slate-100 > :not(:last-child),
+.dark .divide-slate-200 > :not(:last-child),
+.dark .divide-brand-100 > :not(:last-child),
+.dark .divide-y > :not(:last-child) {
     border-color: #22324a;
 }
 
-.dark .divide-y > :not([hidden]) ~ :not([hidden]) {
-    border-color: #22324a;
+.dark select option {
+    background-color: #111c2e;
+    color: #e8eef8;
 }
 
 .dark .hover\:bg-slate-50:hover {

@@ -31,7 +31,7 @@ export type Summary = {
     total: SummaryPeriod;
 };
 
-export type NotificationKind = 'income' | 'expense' | 'calendar';
+export type NotificationKind = 'income' | 'expense' | 'calendar' | 'activity';
 
 export type AppNotification = {
     id: string;
@@ -41,5 +41,6 @@ export type AppNotification = {
     date: string;
     days_left: number | null;
     is_routine: boolean;
+    time?: string | null;
     created_at: string;
 };

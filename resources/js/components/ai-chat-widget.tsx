@@ -58,6 +58,32 @@ type AiAction =
       }
     | {
           kind: 'restore_transaction';
+      }
+    | {
+          kind: 'activity';
+          name: string;
+          type: 'rutin' | 'harian';
+          date: string;
+          start_time: string;
+          end_time: string;
+      }
+    | {
+          kind: 'update_activity';
+          id: string;
+          name: string;
+          type: 'rutin' | 'harian';
+          date: string;
+          start_time: string;
+          end_time: string;
+      }
+    | {
+          kind: 'delete_activity';
+          id: string;
+          name: string;
+          type: 'rutin' | 'harian';
+          date: string;
+          start_time: string;
+          end_time: string;
       };
 
 type ChatMessage = {
@@ -93,7 +119,10 @@ function parseActions(value: unknown): AiAction[] | undefined {
                 item.kind === 'update_saving' ||
                 item.kind === 'delete_saving' ||
                 item.kind === 'delete_transaction' ||
-                item.kind === 'restore_transaction'),
+                item.kind === 'restore_transaction' ||
+                item.kind === 'activity' ||
+                item.kind === 'update_activity' ||
+                item.kind === 'delete_activity'),
     );
 
     return parsed.length > 0 ? parsed : undefined;
@@ -187,6 +216,25 @@ function actionLabel(action: AiAction): string {
         return 'Kembalikan data yang terakhir dihapus';
     }
 
+    if (
+        action.kind === 'activity' ||
+        action.kind === 'update_activity' ||
+        action.kind === 'delete_activity'
+    ) {
+        const prefix =
+            action.kind === 'activity'
+                ? 'Kegiatan'
+                : action.kind === 'update_activity'
+                  ? 'Ubah kegiatan'
+                  : 'Hapus kegiatan';
+
+        return `${prefix}: ${action.name} · ${
+            action.type === 'rutin' ? 'Rutin' : 'Harian'
+        } · ${formatDate(action.date)} · ${action.start_time}-${
+            action.end_time
+        }`;
+    }
+
     const amount = new Intl.NumberFormat('id-ID').format(action.amount);
     const detail = `${action.name || 'Data'} · Rp ${amount} · ${formatDate(
         action.date,
@@ -223,6 +271,16 @@ function actionIcon(action: AiAction): string {
 
     if (action.kind === 'restore_transaction') {
         return 'fa-rotate-left text-brand-600';
+    }
+
+    if (
+        action.kind === 'activity' ||
+        action.kind === 'update_activity' ||
+        action.kind === 'delete_activity'
+    ) {
+        return action.kind === 'delete_activity'
+            ? 'fa-trash-can text-red-500'
+            : 'fa-clock text-amber-500';
     }
 
     return 'fa-receipt text-brand-600';
@@ -704,7 +762,9 @@ export default function AiChatWidget() {
                                                   action.kind ===
                                                       'delete_transaction' ||
                                                   action.kind ===
-                                                      'delete_saving',
+                                                      'delete_saving' ||
+                                                  action.kind ===
+                                                      'delete_activity',
                                           )
                                             ? 'Hapus data ini?'
                                             : pendingActions.some(
@@ -721,7 +781,9 @@ export default function AiChatWidget() {
                                                   action.kind ===
                                                       'delete_transaction' ||
                                                   action.kind ===
-                                                      'delete_saving',
+                                                      'delete_saving' ||
+                                                  action.kind ===
+                                                      'delete_activity',
                                           )
                                             ? 'Hapus'
                                             : pendingActions.some(

@@ -8,6 +8,7 @@ import {
     useState,
 } from 'react';
 import { destroy as logoutAction } from '@/actions/App/Http/Controllers/Auth/LogoutController';
+import { index as activitiesIndex } from '@/actions/App/Http/Controllers/ActivityController';
 import { index as calendarIndex } from '@/actions/App/Http/Controllers/CalendarController';
 import { index as adminRbacIndex } from '@/actions/App/Http/Controllers/Admin/RbacController';
 import { index as adminUsersIndex } from '@/actions/App/Http/Controllers/Admin/UserController';
@@ -21,6 +22,7 @@ import {
 } from '@/actions/App/Http/Controllers/TransactionController';
 import AiChatWidget from '@/components/ai-chat-widget';
 import ConfirmModal from '@/components/confirm-modal';
+import CookieConsent from '@/components/cookie-consent';
 import { LogOutIcon } from '@/components/icons';
 import NotificationBell from '@/components/notification-bell';
 import ThemeToggle from '@/components/theme-toggle';
@@ -144,6 +146,12 @@ export default function AppLayout({ title, children }: AppLayoutProps) {
             href: savingsIndex.url(),
             icon: 'fa-piggy-bank',
             feature: 'savings',
+        },
+        {
+            label: 'Kegiatan',
+            href: activitiesIndex.url(),
+            icon: 'fa-clock',
+            feature: 'activities',
         },
         { label: 'Profil', href: profileIndex.url(), icon: 'fa-user-gear' },
         ...(auth.user?.is_admin
@@ -286,7 +294,7 @@ export default function AppLayout({ title, children }: AppLayoutProps) {
                     </div>
 
                     <motion.nav
-                        className="flex-1 space-y-1 overflow-x-hidden overflow-y-auto p-4"
+                        className="no-scrollbar flex-1 space-y-1 overflow-x-hidden overflow-y-auto p-4"
                         variants={staggerContainer}
                         initial="hidden"
                         animate="visible"
@@ -493,6 +501,8 @@ export default function AppLayout({ title, children }: AppLayoutProps) {
                 </div>
 
                 <AiChatWidget />
+
+                <CookieConsent />
 
                 <ConfirmModal
                     open={logoutOpen}

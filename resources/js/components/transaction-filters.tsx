@@ -9,7 +9,7 @@ type TransactionFiltersProps = {
 };
 
 const fieldClass =
-    'h-11 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 text-sm text-navy-900 transition focus-visible:border-brand-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600';
+    'h-11 w-full cursor-pointer rounded-xl border border-slate-200 bg-white text-sm text-navy-900 transition duration-200 outline-none placeholder:text-slate-400 hover:border-slate-300 focus:border-brand-600 focus:ring-4 focus:ring-brand-100';
 
 const labelClass = 'block text-xs font-medium text-slate-600';
 
@@ -133,7 +133,7 @@ export default function TransactionFilters({
                                     setQuery(event.target.value)
                                 }
                                 placeholder="Nama catatan, contoh: makan"
-                                className="h-11 w-full rounded-xl border border-slate-200 bg-white pr-3 pl-10 text-sm text-navy-900 transition placeholder:text-slate-400 focus-visible:border-brand-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+                                className="h-11 w-full rounded-xl border border-slate-200 bg-white pr-4 pl-10 text-sm text-navy-900 transition duration-200 outline-none placeholder:text-slate-400 hover:border-slate-300 focus:border-brand-600 focus:ring-4 focus:ring-brand-100"
                             />
                         </span>
                     </label>
@@ -146,14 +146,14 @@ export default function TransactionFilters({
                                 onChange={(event) =>
                                     apply({ type: event.target.value })
                                 }
-                                className={`${fieldClass} appearance-none pr-9`}
+                                className={`${fieldClass} cursor-pointer appearance-none pr-10 pl-4`}
                             >
                                 <option value="">Semua jenis</option>
                                 <option value="income">Pemasukan</option>
                                 <option value="expense">Pengeluaran</option>
                             </select>
                             <i
-                                className="fa-solid fa-chevron-down pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-[10px] text-slate-400"
+                                className="fa-solid fa-chevron-down pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-xs text-brand-600"
                                 aria-hidden="true"
                             />
                         </span>
@@ -167,7 +167,7 @@ export default function TransactionFilters({
                             onChange={(event) =>
                                 apply({ date: event.target.value })
                             }
-                            className={fieldClass}
+                            className={`${fieldClass} px-4`}
                         />
                     </label>
                 </div>

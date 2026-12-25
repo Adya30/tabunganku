@@ -2,6 +2,7 @@
 
 namespace App\Observers;
 
+use App\Models\Activity;
 use App\Models\CalendarNote;
 use App\Models\Transaction;
 use App\Models\User;
@@ -41,6 +42,19 @@ class PushNotificationObserver
                 'Catatan baru',
                 $label.' '.$amount.' · '.$model->name,
                 '/transactions',
+            );
+
+            return;
+        }
+
+        if ($model instanceof Activity) {
+            $this->notifier->send(
+                $user,
+                'Kegiatan '.$model->typeLabel(),
+                $model->name.' · '.$model->date->format('d/m/Y').' · '
+                    .substr((string) $model->start_time, 0, 5).'-'
+                    .substr((string) $model->end_time, 0, 5),
+                '/activities',
             );
 
             return;

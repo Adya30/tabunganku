@@ -60,6 +60,14 @@ class User extends Authenticatable
         return $this->hasMany(CalendarNote::class);
     }
 
+    /**
+     * @return HasMany<Activity, $this>
+     */
+    public function activities(): HasMany
+    {
+        return $this->hasMany(Activity::class);
+    }
+
     public function pushSubscriptions(): HasMany
     {
         return $this->hasMany(PushSubscription::class);

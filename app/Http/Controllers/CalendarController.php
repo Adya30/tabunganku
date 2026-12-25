@@ -20,10 +20,27 @@ class CalendarController extends Controller
             ->orderBy('date')
             ->get(['id', 'title', 'date', 'created_at']);
 
+        $activities = $request->user()
+            ->activities()
+            ->whereYear('date', $year)
+            ->orderBy('date')
+            ->orderBy('start_time')
+            ->get(['id', 'name', 'type', 'date', 'start_time', 'end_time'])
+            ->map(fn ($activity): array => [
+                'id' => $activity->id,
+                'name' => $activity->name,
+                'type' => $activity->type,
+                'date' => $activity->date->toDateString(),
+                'start_time' => substr((string) $activity->start_time, 0, 5),
+                'end_time' => substr((string) $activity->end_time, 0, 5),
+                'google_calendar_url' => $activity->googleCalendarUrl(),
+            ]);
+
         return Inertia::render('calendar', [
             'year' => $year,
             'today' => now()->toDateString(),
             'notes' => $notes,
+            'activities' => $activities,
         ]);
     }
 

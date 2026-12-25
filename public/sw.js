@@ -18,8 +18,8 @@ self.addEventListener('push', function (event) {
     const title = data.title || 'Tabunganku';
     const options = {
         body: data.body || '',
-        icon: '/apple-touch-icon.png',
-        badge: '/apple-touch-icon.png',
+        icon: '/logo.webp',
+        badge: '/logo.webp',
         data: { url: data.url || '/dashboard' },
     };
 

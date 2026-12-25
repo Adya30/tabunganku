@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Activity;
 use App\Models\Saving;
 use App\Models\Transaction;
 use App\Models\User;
@@ -155,6 +156,57 @@ class AiFinancialAdvisor
             [
                 'type' => 'function',
                 'function' => [
+                    'name' => 'catat_kegiatan',
+                    'description' => 'Usulkan penambahan kegiatan baru dengan nama, jenis rutin atau harian, tanggal, jam mulai, dan jam selesai. Data belum disimpan sampai pengguna menekan tombol simpan.',
+                    'parameters' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'name' => ['type' => 'string', 'description' => 'Nama kegiatan, misal "Olahraga pagi".'],
+                            'type' => ['type' => 'string', 'enum' => ['rutin', 'harian'], 'description' => 'rutin untuk kegiatan berulang, harian untuk kegiatan harian.'],
+                            'date' => ['type' => 'string', 'description' => 'Tanggal format YYYY-MM-DD. Harus di tahun '.now()->year.'.'],
+                            'start_time' => ['type' => 'string', 'description' => 'Jam mulai format HH:MM 24 jam, misal 07:00.'],
+                            'end_time' => ['type' => 'string', 'description' => 'Jam selesai format HH:MM 24 jam, harus setelah jam mulai, misal 08:00.'],
+                        ],
+                        'required' => ['name', 'type', 'date', 'start_time', 'end_time'],
+                    ],
+                ],
+            ],
+            [
+                'type' => 'function',
+                'function' => [
+                    'name' => 'ubah_kegiatan',
+                    'description' => 'Usulkan perubahan satu kegiatan milik pengguna. Data baru berubah setelah pengguna menekan tombol simpan.',
+                    'parameters' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'id' => ['type' => 'string', 'description' => 'ID kegiatan dari daftar "Kegiatan pengguna". Jangan mengarang ID.'],
+                            'name' => ['type' => 'string', 'description' => 'Nama kegiatan yang baru. Kosongkan jika tidak diubah.'],
+                            'type' => ['type' => 'string', 'enum' => ['rutin', 'harian'], 'description' => 'Jenis kegiatan yang baru. Kosongkan jika tidak diubah.'],
+                            'date' => ['type' => 'string', 'description' => 'Tanggal baru format YYYY-MM-DD. Kosongkan jika tidak diubah.'],
+                            'start_time' => ['type' => 'string', 'description' => 'Jam mulai baru format HH:MM. Kosongkan jika tidak diubah.'],
+                            'end_time' => ['type' => 'string', 'description' => 'Jam selesai baru format HH:MM. Kosongkan jika tidak diubah.'],
+                        ],
+                        'required' => ['id'],
+                    ],
+                ],
+            ],
+            [
+                'type' => 'function',
+                'function' => [
+                    'name' => 'hapus_kegiatan',
+                    'description' => 'Usulkan penghapusan satu kegiatan milik pengguna. Data baru terhapus setelah pengguna menekan tombol hapus.',
+                    'parameters' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'id' => ['type' => 'string', 'description' => 'ID kegiatan dari daftar "Kegiatan pengguna". Jangan mengarang ID.'],
+                        ],
+                        'required' => ['id'],
+                    ],
+                ],
+            ],
+            [
+                'type' => 'function',
+                'function' => [
                     'name' => 'catat_catatan',
                     'description' => 'Usulkan penambahan catatan pada kalender tanggal tertentu. Data belum disimpan sampai pengguna menekan tombol simpan.',
                     'parameters' => [
@@ -243,6 +295,65 @@ class AiFinancialAdvisor
             ];
         }
 
+        if ($name === 'catat_kegiatan') {
+            return [
+                'kind' => 'activity',
+                'name' => trim((string) ($arguments['name'] ?? '')),
+                'type' => ($arguments['type'] ?? 'harian') === 'rutin' ? 'rutin' : 'harian',
+                'date' => (string) ($arguments['date'] ?? ''),
+                'start_time' => trim((string) ($arguments['start_time'] ?? '')),
+                'end_time' => trim((string) ($arguments['end_time'] ?? '')),
+            ];
+        }
+
+        if ($name === 'ubah_kegiatan') {
+            $id = trim((string) ($arguments['id'] ?? ''));
+            $activity = $id === '' ? null : $user->activities()->whereKey($id)->first();
+
+            if (! $activity) {
+                return null;
+            }
+
+            return [
+                'kind' => 'update_activity',
+                'id' => $activity->id,
+                'name' => isset($arguments['name']) && trim((string) $arguments['name']) !== ''
+                    ? trim((string) $arguments['name'])
+                    : $activity->name,
+                'type' => ($arguments['type'] ?? null) === 'rutin' || ($arguments['type'] ?? null) === 'harian'
+                    ? (string) $arguments['type']
+                    : $activity->type,
+                'date' => isset($arguments['date']) && trim((string) $arguments['date']) !== ''
+                    ? trim((string) $arguments['date'])
+                    : $activity->date->toDateString(),
+                'start_time' => isset($arguments['start_time']) && trim((string) $arguments['start_time']) !== ''
+                    ? trim((string) $arguments['start_time'])
+                    : substr((string) $activity->start_time, 0, 5),
+                'end_time' => isset($arguments['end_time']) && trim((string) $arguments['end_time']) !== ''
+                    ? trim((string) $arguments['end_time'])
+                    : substr((string) $activity->end_time, 0, 5),
+            ];
+        }
+
+        if ($name === 'hapus_kegiatan') {
+            $id = trim((string) ($arguments['id'] ?? ''));
+            $activity = $id === '' ? null : $user->activities()->whereKey($id)->first();
+
+            if (! $activity) {
+                return null;
+            }
+
+            return [
+                'kind' => 'delete_activity',
+                'id' => $activity->id,
+                'name' => $activity->name,
+                'type' => $activity->type,
+                'date' => $activity->date->toDateString(),
+                'start_time' => substr((string) $activity->start_time, 0, 5),
+                'end_time' => substr((string) $activity->end_time, 0, 5),
+            ];
+        }
+
         if ($name === 'catat_catatan') {
             return [
                 'kind' => 'note',
@@ -325,7 +436,7 @@ class AiFinancialAdvisor
             'Jika data kurang, minta info tambahan. Jangan beri janji keuntungan investasi.',
             '',
             'ATURAN MENCATAT DATA',
-            'Pakai fungsi catat_transaksi untuk pemasukan atau pengeluaran, catat_tabungan untuk menambah tabungan, ubah_tabungan untuk mengubah tabungan, hapus_tabungan untuk menghapus tabungan, dan catat_catatan untuk catatan kalender.',
+            'Pakai fungsi catat_transaksi untuk pemasukan atau pengeluaran, catat_tabungan untuk menambah tabungan, ubah_tabungan untuk mengubah tabungan, hapus_tabungan untuk menghapus tabungan, catat_catatan untuk catatan kalender, catat_kegiatan untuk kegiatan baru, ubah_kegiatan untuk mengubah kegiatan, dan hapus_kegiatan untuk menghapus kegiatan.',
             'Panggil fungsi hanya jika pengguna jelas meminta pencatatan dan nama serta nominal sudah pasti.',
             'Untuk ubah_tabungan dan hapus_tabungan, ambil id dari daftar Tabungan pengguna. Jangan mengarang id. Jika tabungan yang dimaksud belum jelas, sebut beberapa kandidat lalu tanya mana yang dimaksud.',
             'Jika nominal atau tanggal tidak jelas, tanya dulu. Jangan menebak angka.',
@@ -336,6 +447,8 @@ class AiFinancialAdvisor
             'ATURAN MENGHAPUS DAN MENGEMBALIKAN DATA',
             'Pakai hapus_transaksi untuk menghapus satu pemasukan atau pengeluaran. Ambil id dari daftar Transaksi terakhir, jangan mengarang id.',
             'Pakai hapus_tabungan untuk menghapus satu tabungan. Ambil id dari daftar Tabungan pengguna, jangan mengarang id.',
+            'Pakai ubah_kegiatan dan hapus_kegiatan untuk kegiatan. Ambil id dari daftar Kegiatan pengguna, jangan mengarang id.',
+            'Kegiatan wajib punya jenis rutin atau harian, tanggal di tahun '.now()->year.', jam mulai dan jam selesai format HH:MM dengan jam selesai setelah jam mulai. Jika jam belum jelas, tanya dulu.',
             'Jika transaksi yang mau dihapus belum jelas, sebut beberapa kandidat dengan tanggal dan nominal, lalu tanya mana yang dihapus.',
             'Pakai kembalikan_transaksi jika pengguna minta membatalkan atau mengembalikan data yang baru saja dihapus.',
             '',
@@ -389,6 +502,21 @@ class AiFinancialAdvisor
                 number_format($saving->amount, 0, ',', '.'),
             ));
 
+        $activities = $user->activities()
+            ->orderBy('date')
+            ->orderBy('start_time')
+            ->limit(30)
+            ->get(['id', 'name', 'type', 'date', 'start_time', 'end_time'])
+            ->map(fn (Activity $activity): string => sprintf(
+                '- id %s | %s | %s | %s | %s-%s',
+                $activity->id,
+                $activity->date->toDateString(),
+                $activity->typeLabel(),
+                $activity->name,
+                substr((string) $activity->start_time, 0, 5),
+                substr((string) $activity->end_time, 0, 5),
+            ));
+
         return implode("\n", [
             'DATA KEUANGAN PENGGUNA',
             'Ringkasan hari ini: '.$today,
@@ -402,6 +530,9 @@ class AiFinancialAdvisor
             '',
             'Tabungan pengguna:',
             ...($savings->isEmpty() ? ['- Belum ada tabungan.'] : $savings->all()),
+            '',
+            'Kegiatan pengguna:',
+            ...($activities->isEmpty() ? ['- Belum ada kegiatan.'] : $activities->all()),
         ]);
     }
 

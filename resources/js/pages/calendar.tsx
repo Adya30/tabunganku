@@ -25,10 +25,21 @@ type CalendarNote = {
     created_at: string;
 };
 
+type CalendarActivity = {
+    id: string;
+    name: string;
+    type: 'rutin' | 'harian';
+    date: string;
+    start_time: string;
+    end_time: string;
+    google_calendar_url: string;
+};
+
 type CalendarProps = {
     year: number;
     today: string;
     notes: CalendarNote[];
+    activities: CalendarActivity[];
 };
 
 const MONTHS = [
@@ -81,7 +92,12 @@ function initialMonthIndex(year: number, today: string): number {
     return Number(today.slice(5, 7)) - 1;
 }
 
-export default function Calendar({ year, today, notes }: CalendarProps) {
+export default function Calendar({
+    year,
+    today,
+    notes,
+    activities,
+}: CalendarProps) {
     const { flash } = usePage().props;
     const [selectedDate, setSelectedDate] = useState(today);
     const [monthIndex, setMonthIndex] = useState(() =>
@@ -104,10 +120,22 @@ export default function Calendar({ year, today, notes }: CalendarProps) {
         [notes],
     );
 
+    const activityDates = useMemo(
+        () => new Set(activities.map((activity) => activity.date)),
+        [activities],
+    );
+
     const monthPrefix = `${year}-${pad(monthIndex + 1)}`;
     const monthNotes = useMemo(
         () => notes.filter((note) => note.date.startsWith(monthPrefix)),
         [notes, monthPrefix],
+    );
+    const monthActivities = useMemo(
+        () =>
+            activities.filter((activity) =>
+                activity.date.startsWith(monthPrefix),
+            ),
+        [activities, monthPrefix],
     );
 
     function goToMonth(next: number) {
@@ -355,6 +383,8 @@ export default function Calendar({ year, today, notes }: CalendarProps) {
                                     const isToday = date === today;
                                     const isSelected = date === selectedDate;
                                     const hasNote = noteDates.has(date);
+                                    const hasActivity =
+                                        activityDates.has(date);
 
                                     return (
                                         <button
@@ -381,10 +411,108 @@ export default function Calendar({ year, today, notes }: CalendarProps) {
                                                     }`}
                                                 />
                                             ) : null}
+                                            {hasActivity ? (
+                                                <span
+                                                    className={`absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full ${
+                                                        isSelected
+                                                            ? 'bg-amber-200'
+                                                            : 'bg-amber-500'
+                                                    }`}
+                                                />
+                                            ) : null}
                                         </button>
                                     );
                                 })}
                             </motion.div>
+                        </div>
+
+                        <div className="mt-6 border-t border-slate-100 pt-5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <h3 className="text-sm font-semibold text-navy-900">
+                                    Kegiatan {MONTHS[monthIndex]} {year}
+                                </h3>
+                                <a
+                                    href="/activities"
+                                    className="text-xs font-medium text-brand-700 hover:underline"
+                                >
+                                    Kelola kegiatan
+                                </a>
+                            </div>
+                            <p className="mt-1 text-xs text-slate-500">
+                                {monthActivities.length} kegiatan di bulan ini.
+                            </p>
+
+                            {monthActivities.length === 0 ? (
+                                <div className="mt-3 rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 px-4 py-6 text-center">
+                                    <i
+                                        className="fa-solid fa-clock text-xl text-slate-400"
+                                        aria-hidden="true"
+                                    />
+                                    <p className="mt-2 text-sm text-slate-600">
+                                        Belum ada kegiatan di bulan ini.
+                                    </p>
+                                </div>
+                            ) : (
+                                <ul className="mt-3 divide-y divide-slate-100">
+                                    {monthActivities.map((activity) => (
+                                        <li
+                                            key={activity.id}
+                                            className="flex flex-wrap items-center justify-between gap-3 py-3"
+                                        >
+                                            <div className="flex min-w-0 items-center gap-3">
+                                                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+                                                    <i
+                                                        className="fa-solid fa-clock"
+                                                        aria-hidden="true"
+                                                    />
+                                                </span>
+                                                <div className="min-w-0">
+                                                    <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-navy-900">
+                                                        <span className="truncate">
+                                                            {activity.name}
+                                                        </span>
+                                                        <span
+                                                            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                                                activity.type ===
+                                                                'rutin'
+                                                                    ? 'bg-amber-50 text-amber-700'
+                                                                    : 'bg-brand-50 text-brand-700'
+                                                            }`}
+                                                        >
+                                                            {activity.type ===
+                                                            'rutin'
+                                                                ? 'Rutin'
+                                                                : 'Harian'}
+                                                        </span>
+                                                    </p>
+                                                    <p className="mt-0.5 text-xs text-slate-500">
+                                                        {formatDate(
+                                                            activity.date,
+                                                        )}{' '}
+                                                        · {activity.start_time}
+                                                        –{activity.end_time}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <a
+                                                href={
+                                                    activity.google_calendar_url
+                                                }
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                title="Tambah ke Google Calendar"
+                                                className="flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-medium text-slate-600 transition hover:bg-slate-50 hover:text-navy-900"
+                                            >
+                                                <i
+                                                    className="fa-solid fa-calendar-plus"
+                                                    aria-hidden="true"
+                                                />
+                                                Google Calendar
+                                            </a>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
                         </div>
 
                         <div className="mt-6 border-t border-slate-100 pt-5">

@@ -19,6 +19,7 @@ class RbacController extends Controller
         'monthly' => 'Bulanan',
         'routine' => 'Transaksi rutin',
         'savings' => 'Tabungan',
+        'activities' => 'Kegiatan',
     ];
 
     public function index(Request $request): Response

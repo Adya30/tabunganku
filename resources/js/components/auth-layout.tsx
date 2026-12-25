@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import CookieConsent from '@/components/cookie-consent';
 import ThemeToggle from '@/components/theme-toggle';
 
 type AuthLayoutProps = {
@@ -76,6 +77,7 @@ export default function AuthLayout({
                     {children}
                 </div>
             </main>
+            <CookieConsent />
         </div>
     );
 }

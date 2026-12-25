@@ -101,6 +101,18 @@ function calendarTitle(daysLeft: number | null): string {
     return 'Catatan kalender';
 }
 
+function activityTitle(daysLeft: number | null): string {
+    if (daysLeft === 0) {
+        return 'Kegiatan hari ini (Hari H)';
+    }
+
+    if (daysLeft !== null && daysLeft > 0) {
+        return `Kegiatan sudah dekat (H-${daysLeft})`;
+    }
+
+    return 'Kegiatan';
+}
+
 export default function NotificationBell({
     notifications,
 }: NotificationBellProps) {
@@ -254,7 +266,7 @@ export default function NotificationBell({
                                 />
                                 <p className="mt-2 text-sm text-slate-600">
                                     Belum ada notifikasi pemasukan, pengeluaran,
-                                    atau kalender.
+                                    kalender, atau kegiatan.
                                 </p>
                             </div>
                         ) : (
@@ -262,14 +274,17 @@ export default function NotificationBell({
                                 {visibleNotifications.map((item) => {
                                     const income = item.kind === 'income';
                                     const calendar = item.kind === 'calendar';
+                                    const activity = item.kind === 'activity';
                                     const daysLeft = item.days_left;
-                                    const detail = calendar
-                                        ? daysLeft === 0
-                                            ? `Hari H · ${formatDate(item.date)}`
-                                            : `H-${daysLeft} · ${formatDate(item.date)}`
-                                        : `${income ? '+' : '-'} ${formatRupiah(
-                                              item.amount ?? 0,
-                                          )} · ${formatDate(item.date)}`;
+                                    const detail = activity
+                                        ? `${item.time ?? ''} · ${formatDate(item.date)}`
+                                        : calendar
+                                          ? daysLeft === 0
+                                              ? `Hari H · ${formatDate(item.date)}`
+                                              : `H-${daysLeft} · ${formatDate(item.date)}`
+                                          : `${income ? '+' : '-'} ${formatRupiah(
+                                                item.amount ?? 0,
+                                            )} · ${formatDate(item.date)}`;
 
                                     return (
                                         <li
@@ -278,20 +293,24 @@ export default function NotificationBell({
                                         >
                                             <span
                                                 className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm ${
-                                                    calendar
-                                                        ? 'bg-brand-50 text-brand-700'
-                                                        : income
-                                                          ? 'bg-emerald-50 text-emerald-700'
-                                                          : 'bg-red-50 text-red-600'
+                                                    activity
+                                                        ? 'bg-amber-50 text-amber-700'
+                                                        : calendar
+                                                          ? 'bg-brand-50 text-brand-700'
+                                                          : income
+                                                            ? 'bg-emerald-50 text-emerald-700'
+                                                            : 'bg-red-50 text-red-600'
                                                 }`}
                                             >
                                                 <i
                                                     className={`fa-solid ${
-                                                        calendar
-                                                            ? 'fa-calendar-day'
-                                                            : income
-                                                              ? 'fa-arrow-trend-up'
-                                                              : 'fa-arrow-trend-down'
+                                                        activity
+                                                            ? 'fa-clock'
+                                                            : calendar
+                                                              ? 'fa-calendar-day'
+                                                              : income
+                                                                ? 'fa-arrow-trend-up'
+                                                                : 'fa-arrow-trend-down'
                                                     }`}
                                                     aria-hidden="true"
                                                 />
@@ -299,17 +318,21 @@ export default function NotificationBell({
                                             <div className="min-w-0 flex-1">
                                                 <p className="flex items-center gap-1.5 text-sm font-medium text-navy-900">
                                                     <span className="truncate">
-                                                        {calendar
-                                                            ? calendarTitle(
+                                                        {activity
+                                                            ? activityTitle(
                                                                   daysLeft,
                                                               )
-                                                            : item.is_routine
-                                                              ? income
-                                                                  ? 'Pemasukan rutin diterima'
-                                                                  : 'Pengeluaran rutin dicatat'
-                                                              : income
-                                                                ? 'Pemasukan masuk'
-                                                                : 'Pengeluaran dicatat'}
+                                                            : calendar
+                                                              ? calendarTitle(
+                                                                    daysLeft,
+                                                                )
+                                                              : item.is_routine
+                                                                ? income
+                                                                    ? 'Pemasukan rutin diterima'
+                                                                    : 'Pengeluaran rutin dicatat'
+                                                                : income
+                                                                  ? 'Pemasukan masuk'
+                                                                  : 'Pengeluaran dicatat'}
                                                     </span>
                                                     {read.includes(item.id) ? (
                                                         <i
@@ -324,11 +347,13 @@ export default function NotificationBell({
                                                 </p>
                                                 <p
                                                     className={`mt-1 text-xs font-semibold ${
-                                                        calendar
-                                                            ? 'text-brand-700'
-                                                            : income
-                                                              ? 'text-emerald-700'
-                                                              : 'text-red-600'
+                                                        activity
+                                                            ? 'text-amber-700'
+                                                            : calendar
+                                                              ? 'text-brand-700'
+                                                              : income
+                                                                ? 'text-emerald-700'
+                                                                : 'text-red-600'
                                                     }`}
                                                 >
                                                     {detail}

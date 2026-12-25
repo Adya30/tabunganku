@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Activity;
 use App\Models\Saving;
 use App\Models\Transaction;
 use App\Models\User;
@@ -117,6 +118,55 @@ class AiActionRunner
             ];
         }
 
+        if ($kind === 'delete_activity') {
+            return [
+                'kind' => 'delete_activity',
+                'id' => trim((string) ($action['id'] ?? '')),
+            ];
+        }
+
+        if ($kind === 'activity' || $kind === 'update_activity') {
+            $validated = Validator::make($action, [
+                'name' => ['required', 'string', 'max:120'],
+                'type' => ['required', Rule::in(['rutin', 'harian'])],
+                'date' => [
+                    'required',
+                    'date',
+                    'after_or_equal:'.now()->startOfYear()->toDateString(),
+                    'before_or_equal:'.now()->endOfYear()->toDateString(),
+                ],
+                'start_time' => ['required', 'date_format:H:i'],
+                'end_time' => ['required', 'date_format:H:i', 'after:start_time'],
+            ], [
+                'name.required' => 'Nama kegiatan wajib diisi.',
+                'name.max' => 'Nama kegiatan terlalu panjang.',
+                'type.required' => 'Jenis kegiatan wajib diisi.',
+                'type.in' => 'Jenis kegiatan tidak valid.',
+                'date.required' => 'Tanggal kegiatan wajib diisi.',
+                'date.date' => 'Tanggal kegiatan tidak valid.',
+                'date.after_or_equal' => 'Tanggal kegiatan harus di tahun ini.',
+                'date.before_or_equal' => 'Tanggal kegiatan harus di tahun ini.',
+                'start_time.required' => 'Jam mulai wajib diisi.',
+                'start_time.date_format' => 'Jam mulai harus format HH:MM.',
+                'end_time.required' => 'Jam selesai wajib diisi.',
+                'end_time.date_format' => 'Jam selesai harus format HH:MM.',
+                'end_time.after' => 'Jam selesai harus setelah jam mulai.',
+            ])->validate();
+
+            if ($kind === 'update_activity') {
+                return [
+                    ...$validated,
+                    'kind' => 'update_activity',
+                    'id' => trim((string) ($action['id'] ?? '')),
+                ];
+            }
+
+            return [
+                ...$validated,
+                'kind' => 'activity',
+            ];
+        }
+
         if ($kind === 'restore_transaction') {
             return ['kind' => 'restore_transaction'];
         }
@@ -222,6 +272,41 @@ class AiActionRunner
             return 'Catatan "'.$action['title'].'" tanggal '.$this->formatDate((string) $action['date']);
         }
 
+        if ($action['kind'] === 'update_activity') {
+            $activity = $this->findActivity($user, (string) $action['id']);
+
+            $activity->update([
+                'name' => $action['name'],
+                'type' => $action['type'],
+                'date' => $action['date'],
+                'start_time' => $action['start_time'],
+                'end_time' => $action['end_time'],
+            ]);
+
+            return 'Ubah kegiatan '.$this->activityLabel($activity);
+        }
+
+        if ($action['kind'] === 'delete_activity') {
+            $activity = $this->findActivity($user, (string) $action['id']);
+
+            $label = $this->activityLabel($activity);
+            $activity->delete();
+
+            return 'Hapus kegiatan '.$label;
+        }
+
+        if ($action['kind'] === 'activity') {
+            $activity = $user->activities()->create([
+                'name' => $action['name'],
+                'type' => $action['type'],
+                'date' => $action['date'],
+                'start_time' => $action['start_time'],
+                'end_time' => $action['end_time'],
+            ]);
+
+            return 'Kegiatan '.$this->activityLabel($activity);
+        }
+
         if ($action['kind'] === 'saving') {
             $user->savings()->create([
                 'name' => $action['name'],
@@ -256,6 +341,25 @@ class AiActionRunner
         }
 
         return $saving;
+    }
+
+    private function findActivity(User $user, string $id): Activity
+    {
+        $activity = $id === '' ? null : $user->activities()->whereKey($id)->first();
+
+        if (! $activity) {
+            throw ValidationException::withMessages([
+                'actions' => 'Kegiatan tidak ditemukan atau sudah dihapus.',
+            ]);
+        }
+
+        return $activity;
+    }
+
+    private function activityLabel(Activity $activity): string
+    {
+        return $activity->name.' ('.$activity->typeLabel().') tanggal '.$this->formatDate($activity->date->toDateString())
+            .' jam '.substr((string) $activity->start_time, 0, 5).'-'.substr((string) $activity->end_time, 0, 5);
     }
 
     private function label(Transaction $transaction): string

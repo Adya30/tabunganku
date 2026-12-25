@@ -35,7 +35,11 @@ class FinanceBroadcastObserver
             return;
         }
 
-        $kind = $model->getTable() === 'calendar_notes' ? 'note' : 'transaction';
+        $kind = match ($model->getTable()) {
+            'calendar_notes' => 'note',
+            'activities' => 'activity',
+            default => 'transaction',
+        };
 
         FinanceDataChanged::dispatch((string) $userId, $kind.'.'.$action);
     }

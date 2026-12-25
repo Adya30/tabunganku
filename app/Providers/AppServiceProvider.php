@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\Activity;
 use App\Models\CalendarNote;
 use App\Models\Transaction;
 use App\Observers\FinanceBroadcastObserver;
@@ -56,9 +57,11 @@ class AppServiceProvider extends ServiceProvider
 
         Transaction::observe(FinanceBroadcastObserver::class);
         CalendarNote::observe(FinanceBroadcastObserver::class);
+        Activity::observe(FinanceBroadcastObserver::class);
 
         Transaction::observe(PushNotificationObserver::class);
         CalendarNote::observe(PushNotificationObserver::class);
+        Activity::observe(PushNotificationObserver::class);
     }
 
     protected function configureDefaults(): void
