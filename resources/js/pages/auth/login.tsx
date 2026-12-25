@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import {
     authenticate as fingerprintAuthenticate,
     options as fingerprintOptions,
@@ -29,13 +29,84 @@ import { request as passwordRequest } from '@/routes/password';
 type FingerprintOptionsResponse = { publicKey: CreationOptionsJson };
 type FingerprintVerifyResponse = { redirect: string };
 
+declare global {
+    interface Window {
+        turnstile?: {
+            render: (
+                container: HTMLElement,
+                options: Record<string, unknown>,
+            ) => string;
+            reset: (widgetId?: string) => void;
+            remove: (widgetId: string) => void;
+        };
+    }
+}
+
 export default function Login() {
     const { flash } = usePage().props;
     const { data, setData, post, processing, errors, reset } = useForm({
         email: '',
         password: '',
         remember: false,
+        'cf-turnstile-response': '',
     });
+
+    const { turnstile } = usePage().props;
+    const turnstileSiteKey = turnstile?.siteKey ?? null;
+    const widgetRef = useRef<HTMLDivElement>(null);
+    const widgetIdRef = useRef<string | null>(null);
+    const [turnstileReady, setTurnstileReady] = useState(false);
+
+    useEffect(() => {
+        if (!turnstileSiteKey) {
+            return;
+        }
+
+        if (window.turnstile) {
+            setTurnstileReady(true);
+
+            return;
+        }
+
+        const existing = document.querySelector<HTMLScriptElement>(
+            'script[data-turnstile-loader="1"]',
+        );
+
+        if (existing) {
+            existing.addEventListener('load', () => setTurnstileReady(true));
+
+            return;
+        }
+
+        const script = document.createElement('script');
+        script.src =
+            'https://challenges.cloudflare.com/turnstile/v0/api.js';
+        script.async = true;
+        script.defer = true;
+        script.dataset.turnstileLoader = '1';
+        script.onload = () => setTurnstileReady(true);
+        document.head.appendChild(script);
+    }, [turnstileSiteKey]);
+
+    useEffect(() => {
+        if (!turnstileReady || !turnstileSiteKey || !widgetRef.current) {
+            return;
+        }
+
+        if (widgetIdRef.current) {
+            return;
+        }
+
+        widgetIdRef.current = window.turnstile?.render(widgetRef.current, {
+            sitekey: turnstileSiteKey,
+            callback: (token: string) =>
+                setData('cf-turnstile-response', token),
+            'expired-callback': () =>
+                setData('cf-turnstile-response', ''),
+            'error-callback': () =>
+                setData('cf-turnstile-response', ''),
+        }) ?? null;
+    }, [turnstileReady, turnstileSiteKey]);
 
     const [showPassword, setShowPassword] = useState(false);
     const [fingerprintAvailable, setFingerprintAvailable] = useState<
@@ -78,7 +149,13 @@ export default function Login() {
                     cooldown.start(30);
                 }
             },
-            onFinish: () => reset('password'),
+            onFinish: () => {
+                reset('password');
+                if (window.turnstile && widgetIdRef.current) {
+                    window.turnstile.reset(widgetIdRef.current);
+                }
+                setData('cf-turnstile-response', '');
+            },
         });
     }
 
@@ -224,9 +301,27 @@ export default function Login() {
                         </Link>
                     </div>
 
+                    {turnstileSiteKey ? (
+                        <div className="space-y-1">
+                            <div className="flex justify-center">
+                                <div ref={widgetRef} />
+                            </div>
+                            {errors['cf-turnstile-response'] ? (
+                                <p className="text-sm text-red-600">
+                                    {errors['cf-turnstile-response']}
+                                </p>
+                            ) : null}
+                        </div>
+                    ) : null}
+
                     <button
                         type="submit"
-                        disabled={processing || cooldown.active}
+                        disabled={
+                            processing ||
+                            cooldown.active ||
+                            (Boolean(turnstileSiteKey) &&
+                                !data['cf-turnstile-response'])
+                        }
                         className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white shadow-sm shadow-brand-600/25 transition hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
                     >
                         {cooldown.active ? (

@@ -36,6 +36,9 @@ class HandleInertiaRequests extends Middleware
             'push' => [
                 'publicKey' => fn (): ?string => config('webpush.vapid.public_key'),
             ],
+            'turnstile' => [
+                'siteKey' => fn (): ?string => config('services.turnstile.site_key'),
+            ],
             'notifications' => function () use ($request) {
                 $user = $request->user();
 

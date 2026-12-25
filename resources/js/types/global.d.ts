@@ -19,6 +19,9 @@ declare module '@inertiajs/core' {
             push: {
                 publicKey: string | null;
             };
+            turnstile: {
+                siteKey: string | null;
+            };
             [key: string]: unknown;
         };
     }
