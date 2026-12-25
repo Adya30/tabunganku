@@ -43,8 +43,11 @@ class HandleInertiaRequests extends Middleware
                     return [];
                 }
 
+                $reminderStart = now()->startOfDay()->toDateString();
+                $reminderEnd = now()->addDays(3)->startOfDay()->toDateString();
+
                 $calendarNotifications = $user->calendarNotes()
-                    ->whereBetween('date', [now()->subDays(2)->toDateString(), now()->addDays(4)->toDateString()])
+                    ->whereBetween('date', [$reminderStart, $reminderEnd])
                     ->orderBy('date')
                     ->get(['id', 'title', 'date', 'created_at'])
                     ->map(fn ($note) => [
@@ -59,7 +62,7 @@ class HandleInertiaRequests extends Middleware
                     ]);
 
                 $activityNotifications = $user->activities()
-                    ->whereBetween('date', [now()->subDays(2)->toDateString(), now()->addDays(4)->toDateString()])
+                    ->whereBetween('date', [$reminderStart, $reminderEnd])
                     ->orderBy('date')
                     ->orderBy('start_time')
                     ->get(['id', 'name', 'type', 'date', 'start_time', 'end_time', 'created_at'])

@@ -6,12 +6,16 @@ use App\Models\Activity;
 use App\Models\CalendarNote;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\DueReminderNotifier;
 use App\Services\PushNotifier;
 use Illuminate\Database\Eloquent\Model;
 
 class PushNotificationObserver
 {
-    public function __construct(private readonly PushNotifier $notifier) {}
+    public function __construct(
+        private readonly PushNotifier $notifier,
+        private readonly DueReminderNotifier $reminders,
+    ) {}
 
     public function created(Model $model): void
     {
@@ -48,25 +52,26 @@ class PushNotificationObserver
         }
 
         if ($model instanceof Activity) {
-            $this->notifier->send(
-                $user,
-                'Kegiatan '.$model->typeLabel(),
-                $model->name.' · '.$model->date->format('d/m/Y').' · '
-                    .substr((string) $model->start_time, 0, 5).'-'
-                    .substr((string) $model->end_time, 0, 5),
-                '/activities',
-            );
+            $this->reminders->sendActivity($model);
 
             return;
         }
 
         if ($model instanceof CalendarNote) {
-            $this->notifier->send(
-                $user,
-                'Pengingat kalender',
-                $model->title.' · '.$model->date->format('d/m/Y'),
-                '/calendar',
-            );
+            $this->reminders->sendCalendarNote($model);
+        }
+    }
+
+    public function updated(Model $model): void
+    {
+        if ($model instanceof Activity) {
+            $this->reminders->sendActivity($model);
+
+            return;
+        }
+
+        if ($model instanceof CalendarNote) {
+            $this->reminders->sendCalendarNote($model);
         }
     }
 }
