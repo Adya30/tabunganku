@@ -1,0 +1,23 @@
+{
+    "name": "Tabunganku Invest",
+    "short_name": "Tabunganku",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "background_color": "#ffffff",
+    "theme_color": "#1d6fe8",
+    "icons": [
+        {
+            "src": "/apple-touch-icon.png",
+            "sizes": "180x180",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "/logo.webp",
+            "sizes": "320x160",
+            "type": "image/webp",
+            "purpose": "any"
+        }
+    ]
+}
