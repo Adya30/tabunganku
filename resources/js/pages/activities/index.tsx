@@ -254,12 +254,16 @@ export default function Activities({ activities, today }: ActivitiesProps) {
                                 ) : (
                                     <i
                                         className={`fa-solid ${
-                                            editing ? 'fa-floppy-disk' : 'fa-plus'
+                                            editing
+                                                ? 'fa-floppy-disk'
+                                                : 'fa-plus'
                                         }`}
                                         aria-hidden="true"
                                     />
                                 )}
-                                {editing ? 'Simpan perubahan' : 'Simpan kegiatan'}
+                                {editing
+                                    ? 'Simpan perubahan'
+                                    : 'Simpan kegiatan'}
                             </button>
                             {editing ? (
                                 <button
@@ -359,8 +363,8 @@ export default function Activities({ activities, today }: ActivitiesProps) {
                                                         {formatDate(
                                                             activity.date,
                                                         )}{' '}
-                                                        · {activity.start_time}
-                                                        –{activity.end_time}
+                                                        · {activity.start_time}–
+                                                        {activity.end_time}
                                                     </p>
                                                 </div>
                                             </div>

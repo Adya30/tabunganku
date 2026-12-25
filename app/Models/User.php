@@ -36,6 +36,9 @@ class User extends Authenticatable
         return $this->hasMany(Transaction::class);
     }
 
+    /**
+     * @return HasMany<Saving, $this>
+     */
     public function savings(): HasMany
     {
         return $this->hasMany(Saving::class);

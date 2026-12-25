@@ -383,8 +383,7 @@ export default function Calendar({
                                     const isToday = date === today;
                                     const isSelected = date === selectedDate;
                                     const hasNote = noteDates.has(date);
-                                    const hasActivity =
-                                        activityDates.has(date);
+                                    const hasActivity = activityDates.has(date);
 
                                     return (
                                         <button
@@ -489,8 +488,8 @@ export default function Calendar({
                                                         {formatDate(
                                                             activity.date,
                                                         )}{' '}
-                                                        · {activity.start_time}
-                                                        –{activity.end_time}
+                                                        · {activity.start_time}–
+                                                        {activity.end_time}
                                                     </p>
                                                 </div>
                                             </div>
