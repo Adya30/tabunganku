@@ -26,6 +26,45 @@ function csrfToken(): string {
 
 export type PushState = 'unsupported' | 'off' | 'on' | 'blocked';
 
+/**
+ * Di iPhone/iPad, Web Push hanya berjalan setelah aplikasi dipasang ke Layar Utama.
+ */
+export function needsIosInstall(): boolean {
+    if (typeof window === 'undefined' || typeof navigator === 'undefined') {
+        return false;
+    }
+
+    const ios =
+        /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const standalone =
+        window.matchMedia?.('(display-mode: standalone)').matches === true ||
+        (navigator as Navigator & { standalone?: boolean }).standalone === true;
+
+    return ios && !standalone;
+}
+
+function subscriptionMatchesKey(
+    subscription: PushSubscription,
+    publicKey: string,
+): boolean {
+    const current = subscription.options?.applicationServerKey;
+
+    if (!current) {
+        return true;
+    }
+
+    const expected = urlBase64ToUint8Array(publicKey);
+
+    if (current.byteLength !== expected.byteLength) {
+        return false;
+    }
+
+    const bytes = new Uint8Array(current);
+
+    return bytes.every((byte, index) => byte === expected[index]);
+}
+
 export function pushSupported(): boolean {
     return (
         typeof window !== 'undefined' &&
@@ -70,8 +109,17 @@ export async function enablePush(publicKey: string): Promise<PushState> {
         return permission === 'denied' ? 'blocked' : 'off';
     }
 
-    const registration = await navigator.serviceWorker.register('/sw.js');
-    const existing = await registration.pushManager.getSubscription();
+    const registration = await navigator.serviceWorker.register('/sw.js', {
+        scope: '/',
+    });
+    let existing = await registration.pushManager.getSubscription();
+
+    // Langganan lama memakai kunci VAPID lama akan ditolak server push.
+    if (existing && !subscriptionMatchesKey(existing, publicKey)) {
+        await existing.unsubscribe();
+        existing = null;
+    }
+
     const subscription =
         existing ??
         (await registration.pushManager.subscribe({
@@ -83,7 +131,11 @@ export async function enablePush(publicKey: string): Promise<PushState> {
 
     const json = subscription.toJSON();
 
-    await fetch(storePushSubscription.url(), {
+    if (!json.endpoint || !json.keys?.['p256dh'] || !json.keys?.['auth']) {
+        throw new Error('Data langganan notifikasi tidak lengkap.');
+    }
+
+    const response = await fetch(storePushSubscription.url(), {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -96,6 +148,16 @@ export async function enablePush(publicKey: string): Promise<PushState> {
             contentEncoding: 'aes128gcm',
         }),
     });
+
+    if (!response.ok) {
+        if (!existing) {
+            await subscription.unsubscribe().catch(() => undefined);
+        }
+
+        throw new Error(
+            `Server menolak langganan notifikasi (${response.status}).`,
+        );
+    }
 
     return 'on';
 }

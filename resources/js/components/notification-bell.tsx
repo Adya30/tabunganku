@@ -5,6 +5,7 @@ import { formatDate, formatRupiah } from '@/lib/format';
 import {
     disablePush,
     enablePush,
+    needsIosInstall,
     readPushState,
     type PushState,
 } from '@/lib/push';
@@ -121,6 +122,7 @@ export default function NotificationBell({
     const [dismissed, setDismissed] = useState<string[]>(readDismissed);
     const [push, setPush] = useState<PushState>('off');
     const [pushBusy, setPushBusy] = useState(false);
+    const [pushMessage, setPushMessage] = useState<string | null>(null);
     const containerRef = useRef<HTMLDivElement>(null);
     const pushKey = usePage().props.push?.publicKey ?? null;
 
@@ -133,7 +135,16 @@ export default function NotificationBell({
             return;
         }
 
+        if (needsIosInstall()) {
+            setPushMessage(
+                'Di iPhone/iPad, pasang aplikasi ke Layar Utama dulu agar notifikasi bisa aktif.',
+            );
+
+            return;
+        }
+
         setPushBusy(true);
+        setPushMessage(null);
 
         try {
             if (push === 'on') {
@@ -144,8 +155,13 @@ export default function NotificationBell({
             }
 
             setPush(await enablePush(pushKey));
-        } catch {
+        } catch (error) {
             setPush('off');
+            setPushMessage(
+                error instanceof Error
+                    ? error.message
+                    : 'Gagal mengaktifkan notifikasi. Coba lagi.',
+            );
         } finally {
             setPushBusy(false);
         }
@@ -410,6 +426,14 @@ export default function NotificationBell({
                                         : 'Aktifkan notifikasi di perangkat ini'}
                                 </button>
                             )}
+                            {pushMessage ? (
+                                <p
+                                    className="mt-2 text-xs leading-relaxed text-red-600"
+                                    role="alert"
+                                >
+                                    {pushMessage}
+                                </p>
+                            ) : null}
                         </div>
                     </motion.div>
                 ) : null}

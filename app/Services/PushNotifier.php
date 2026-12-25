@@ -23,19 +23,25 @@ class PushNotifier
     public function send(User $user, string $title, string $body, string $url = '/dashboard'): void
     {
         if (! $this->isConfigured()) {
+            Log::warning('Push notification dilewati: VAPID belum dikonfigurasi.');
+
             return;
         }
 
         $subscriptions = $user->pushSubscriptions()->get();
 
         if ($subscriptions->isEmpty()) {
+            Log::info('Push notification dilewati: belum ada perangkat terdaftar.', [
+                'user_id' => $user->id,
+            ]);
+
             return;
         }
 
         try {
             $webPush = new WebPush([
                 'VAPID' => [
-                    'subject' => (string) config('webpush.vapid.subject'),
+                    'subject' => $this->subject(),
                     'publicKey' => (string) config('webpush.vapid.public_key'),
                     'privateKey' => (string) config('webpush.vapid.private_key'),
                 ],
@@ -73,5 +79,22 @@ class PushNotifier
         } catch (Throwable $exception) {
             Log::warning('Push notification error: '.$exception->getMessage());
         }
+    }
+
+    /**
+     * Web Push mewajibkan subject berupa mailto: atau https://.
+     * Nilai APP_URL biasa (misalnya http://domain) tidak valid.
+     */
+    private function subject(): string
+    {
+        $subject = (string) config('webpush.vapid.subject');
+
+        if (str_starts_with($subject, 'mailto:') || str_starts_with($subject, 'https://')) {
+            return $subject;
+        }
+
+        $host = parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'localhost';
+
+        return 'mailto:admin@'.$host;
     }
 }

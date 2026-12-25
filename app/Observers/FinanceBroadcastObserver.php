@@ -4,6 +4,8 @@ namespace App\Observers;
 
 use App\Events\FinanceDataChanged;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class FinanceBroadcastObserver
 {
@@ -41,6 +43,11 @@ class FinanceBroadcastObserver
             default => 'transaction',
         };
 
-        FinanceDataChanged::dispatch((string) $userId, $kind.'.'.$action);
+        try {
+            FinanceDataChanged::dispatch((string) $userId, $kind.'.'.$action);
+        } catch (Throwable $exception) {
+            // Siaran realtime tidak boleh menghalangi simpan data dan notifikasi push.
+            Log::warning('Siaran realtime gagal: '.$exception->getMessage());
+        }
     }
 }
